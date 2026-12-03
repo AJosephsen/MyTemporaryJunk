@@ -7,8 +7,13 @@ import { projectScripts } from "../tools/scratchblocks/to-scratchblocks.ts";
 import type { Pack } from "./pack.ts";
 import { christmasCard } from "./christmas-card/pack.ts";
 import { snowballFight } from "./snowball-fight/pack.ts";
+import { findIt } from "./find-it/pack.ts";
+import { memory } from "./memory/pack.ts";
 
-export const PACKS: Pack[] = [christmasCard, snowballFight];
+export const PACKS: Pack[] = [christmasCard, snowballFight, findIt, memory];
+// Which script is "the same one" in another version: a custom block by its definition line, any other script by its
+// hat and first block.
+const head = (s: string) => s.split("\n").slice(0, s.startsWith("define ") ? 1 : 2).join("\n");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const here = (f: string) => new URL(f, import.meta.url);
 
@@ -31,14 +36,19 @@ for (const pack of PACKS) {
     const prev = projectScripts(projectJson(pack.build(ids.slice(0, n)))), after = projectScripts(projectJson(pack.build(ids.slice(0, n + 1))));
     const panels = pack.targets.flatMap(t => (after[t] ?? []).filter(s => !(prev[t] ?? []).includes(s)).map(s => {
       // "changed" if this sprite had a script with the same first lines before (the same hat, and the same first block).
-      const head = s.split("\n").slice(0, 2).join("\n"), changed = (prev[t] ?? []).some(o => o.split("\n").slice(0, 2).join("\n") === head);
+      const changed = (prev[t] ?? []).some(o => head(o) === head(s));
       return `<div class="blocks-panel"><div class="label">${esc(t)} <span class="tag ${changed ? "changed" : "new"}">${changed ? "changed" : "new"}</span></div><pre class="blocks">${esc(s)}</pre></div>`;
     }));
     if (!panels.length) throw new Error(`${pack.name}: idea ${idea.id} adds no scripts`);
+    // Scripts this idea replaces (a "changed" script replaces its old version; anything else that is gone is listed).
+    const removed = pack.targets.flatMap(t => (prev[t] ?? []).filter(o => !(after[t] ?? []).includes(o))
+      .filter(o => !(after[t] ?? []).some(s => head(s) === head(o)))
+      .map(o => `${esc(t)}: <code>${esc(o.split("\n").slice(0, 2).join(" … "))}</code>`));
+    const note = removed.length ? `<p class="remove"><b>Remove</b> ${removed.join(", ")}: this idea replaces it.</p>` : "";
     return `      <article class="idea">
         <h4><span class="n">${n + 1}</span> ${esc(idea.title)}</h4>
         <p>${esc(idea.text)}</p>
-        ${panels.join("\n        ")}
+        ${note}${panels.join("\n        ")}
       </article>`;
   }).join("\n");
   sections.push(`  <section class="pack" id="${pack.name}">
@@ -100,6 +110,8 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.remove { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 0.95rem; }
+.remove code { font-size: 0.85em; }
 .ideas { display: grid; gap: 14px; }
 .idea { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .idea > * { min-width: 0; }

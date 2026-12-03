@@ -34,6 +34,8 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.remove { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 0.95rem; }
+.remove code { font-size: 0.85em; }
 .ideas { display: grid; gap: 14px; }
 .idea { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .idea > * { min-width: 0; }
@@ -270,6 +272,278 @@ repeat until &lt;(y position) &lt; (-170)&gt;
   end
 end
 delete this clone</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="find-it">
+    <img class="shot" src="find-it/find-it.png" alt="Find It! starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 8+</span>
+      <h2>Find It!</h2>
+      <p>One sprite with 40 Christmas icons. The green flag already scatters a jumble of them over the stage: turn it into a search game!</p>
+      <div class="buttons"><a class="btn" href="find-it/find-it.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="find-it/find-it-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The Icon sprite makes 36 clones, each with a random icon, place, tilt and size: a Christmas jumble.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Icon</b>: 40 costumes, sounds <i>found</i>, <i>nope</i></li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> The wanted icon</h4>
+        <p>Pick one icon at random as the target. The jumble has it exactly once (at a random moment while dealing), and the Icon sprite itself shows it in the FIND box.</p>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag changed">changed</span></div><pre class="blocks">define deal
+hide
+set [target v] to (pick random (1) to (40))
+set [spot v] to (pick random (1) to (36))
+set [i v] to (0)
+set [role v] to [icon]
+repeat (36)
+  go to x: (pick random (-220) to (220)) y: (pick random (-160) to (100))
+  change [i v] by (1)
+  if &lt;(i) = (spot)&gt; then
+    switch costume to (target)
+  else
+    switch costume to (pick random (1) to (40))
+    if &lt;(costume [number v]) = (target)&gt; then
+      next costume
+    end
+  end
+  point in direction (pick random (60) to (120))
+  set size to (pick random (70) to (110)) %
+  create clone of (myself v)
+end
+set [role v] to [box]
+switch costume to (target)
+point in direction (90)
+set size to (80) %
+go to x: (197) y: (126)
+show</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Click to find it</h4>
+        <p>Click the right icon: a point, a chime, and a new jumble. A wrong one just wiggles.</p>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+set [score v] to (0)
+deal :: custom</pre></div>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+if &lt;(role) = [icon]&gt; then
+  if &lt;(costume [number v]) = (target)&gt; then
+    start sound (found v)
+    change [score v] by (1)
+    broadcast (next round v)
+  else
+    start sound (nope v)
+    repeat (2)
+      turn right (15) degrees
+      wait (0.05) seconds
+      turn right (-15) degrees
+      wait (0.05) seconds
+    end
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag new">new</span></div><pre class="blocks">when I receive [next round v]
+if &lt;(role) = [icon]&gt; then
+  delete this clone
+else
+  deal :: custom
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Against the clock</h4>
+        <p>60 seconds to find as many as you can; then the score, and the game stops.</p>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+set [time v] to (60)
+repeat (60)
+  wait (1) seconds
+  change [time v] by (-1)
+end
+say (join [Time's up! You found ] (score)) for (3) seconds
+stop [all v]</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> More and more</h4>
+        <p>Each new jumble has 4 more icons, up to 80.</p>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag changed">changed</span></div><pre class="blocks">define deal
+hide
+set [target v] to (pick random (1) to (40))
+set [spot v] to (pick random (1) to (count))
+set [i v] to (0)
+set [role v] to [icon]
+repeat (count)
+  go to x: (pick random (-220) to (220)) y: (pick random (-160) to (100))
+  change [i v] by (1)
+  if &lt;(i) = (spot)&gt; then
+    switch costume to (target)
+  else
+    switch costume to (pick random (1) to (40))
+    if &lt;(costume [number v]) = (target)&gt; then
+      next costume
+    end
+  end
+  point in direction (pick random (60) to (120))
+  set size to (pick random (70) to (110)) %
+  create clone of (myself v)
+end
+set [role v] to [box]
+switch costume to (target)
+point in direction (90)
+set size to (80) %
+go to x: (197) y: (126)
+show</pre></div>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+set [score v] to (0)
+set [count v] to (24)
+deal :: custom</pre></div>
+        <div class="blocks-panel"><div class="label">Icon <span class="tag changed">changed</span></div><pre class="blocks">when I receive [next round v]
+if &lt;(role) = [icon]&gt; then
+  delete this clone
+else
+  set [count v] to ((((80) + ((count) + (4))) - ([abs v] of ((80) - ((count) + (4))))) / (2))
+  deal :: custom
+end</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="memory">
+    <img class="shot" src="memory/memory.png" alt="Memory starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 8+</span>
+      <h2>Memory</h2>
+      <p>Twenty cards with Christmas icons are already dealt face down: ten pairs, shuffled. Turn it into a memory game!</p>
+      <div class="buttons"><a class="btn" href="memory/memory.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="memory/memory-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The Card sprite makes a deck of 10 random icons, each twice, then draws the cards from it at random into a 5 × 4 grid, face down.</li><li>Each card clone remembers its icon in its own variable, 'face'.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Card</b>: 41 costumes, sounds <i>match</i>, <i>nope</i></li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Peek</h4>
+        <p>Click a card to see its icon for a second.</p>
+        <div class="blocks-panel"><div class="label">Card <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+switch costume to (face)
+wait (1) seconds
+switch costume to (41)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Pairs</h4>
+        <p>The real game: open two cards. Two the same stay open; otherwise both turn back. Only two cards can be open at a time.</p>
+        <p class="remove"><b>Remove</b> Card: <code>when this sprite clicked … switch costume to (face)</code>: this idea replaces it.</p><div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+set [open v] to (0)
+set [pairs v] to (0)
+deal :: custom</pre></div>
+        <div class="blocks-panel"><div class="label">Card <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+if &lt;&lt;(state) = [down]&gt; and &lt;(open) &lt; (2)&gt;&gt; then
+  set [state v] to [up]
+  switch costume to (face)
+  change [open v] by (1)
+  if &lt;(open) = (1)&gt; then
+    set [first v] to (face)
+  else
+    if &lt;(face) = (first)&gt; then
+      broadcast (match v) and wait
+      change [pairs v] by (1)
+    else
+      wait (0.8) seconds
+      broadcast (hide v) and wait
+    end
+    set [open v] to (0)
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Card <span class="tag new">new</span></div><pre class="blocks">when I receive [match v]
+if &lt;(state) = [up]&gt; then
+  set [state v] to [done]
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Card <span class="tag new">new</span></div><pre class="blocks">when I receive [hide v]
+if &lt;(state) = [up]&gt; then
+  set [state v] to [down]
+  switch costume to (41)
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Moves and a win</h4>
+        <p>Every two cards is a move. When all ten pairs are found, the last card says how many moves it took.</p>
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+set [open v] to (0)
+set [pairs v] to (0)
+set [moves v] to (0)
+deal :: custom</pre></div>
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+if &lt;&lt;(state) = [down]&gt; and &lt;(open) &lt; (2)&gt;&gt; then
+  set [state v] to [up]
+  switch costume to (face)
+  change [open v] by (1)
+  if &lt;(open) = (1)&gt; then
+    set [first v] to (face)
+  else
+    change [moves v] by (1)
+    if &lt;(face) = (first)&gt; then
+      broadcast (match v) and wait
+      change [pairs v] by (1)
+      if &lt;(pairs) = (10)&gt; then
+        say (join [All pairs in ] (join (moves) [ moves!])) for (3) seconds
+      end
+    else
+      wait (0.8) seconds
+      broadcast (hide v) and wait
+    end
+    set [open v] to (0)
+  end
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Sounds and a bounce</h4>
+        <p>A match chimes and the two cards bounce; a miss buzzes.</p>
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+if &lt;&lt;(state) = [down]&gt; and &lt;(open) &lt; (2)&gt;&gt; then
+  set [state v] to [up]
+  switch costume to (face)
+  change [open v] by (1)
+  if &lt;(open) = (1)&gt; then
+    set [first v] to (face)
+  else
+    change [moves v] by (1)
+    if &lt;(face) = (first)&gt; then
+      broadcast (match v) and wait
+      change [pairs v] by (1)
+      if &lt;(pairs) = (10)&gt; then
+        say (join [All pairs in ] (join (moves) [ moves!])) for (3) seconds
+      end
+    else
+      start sound (nope v)
+      wait (0.8) seconds
+      broadcast (hide v) and wait
+    end
+    set [open v] to (0)
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when I receive [match v]
+if &lt;(state) = [up]&gt; then
+  set [state v] to [done]
+  start sound (match v)
+  repeat (4)
+    change size by (4)
+  end
+  repeat (4)
+    change size by (-4)
+  end
+end</pre></div>
       </article>
     </div>
   </section>

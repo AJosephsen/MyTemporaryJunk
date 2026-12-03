@@ -1,7 +1,8 @@
 // Builds the effect sprites (sprites/effects/*.sprite3) and a demo project with all of them (sprites/effects-demo.sb3).
 // Run: node --experimental-strip-types --no-warnings build.ts
 import { writeFileSync, mkdirSync } from "node:fs";
-import { Project, Blocks, dsl } from "../lib/sb3.ts";
+import { Project, Blocks, dsl, sprite3 } from "../lib/sb3.ts";
+import { ICONS, iconSvg, iconCostumes } from "./christmas-icons.ts";
 import { art } from "../games/boom-lab/art.ts";
 import { effects, FX_X, FX_Y, SOUNDS } from "./effects.ts";
 import { wav } from "../lib/sound.ts";
@@ -45,6 +46,22 @@ const sb3 = P.build({
 });
 writeFileSync(new URL("effects-demo.sb3", import.meta.url), sb3);
 console.log(`effects-demo.sb3: ${sb3.length} bytes`);
+
+// Picture sprites: the 40 Christmas icons as one sprite (no code), and a sheet showing them all with their names.
+mkdirSync(new URL("assets/", import.meta.url), { recursive: true });
+{
+  const Q = new Project();
+  const icons = Q.sprite("Christmas Icons", { costumes: iconCostumes(Q), layer: 1,
+    note: "40 Christmas icons, one costume each. Use them any way you like: switch costume to (tree), or to a number from 1 to 40, e.g. pick random 1 to 40." });
+  writeFileSync(new URL("assets/christmas-icons.sprite3", import.meta.url), sprite3(Q, icons));
+  const cols = 8, cell = 92;
+  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * cell}" height="${Math.ceil(ICONS.length / cols) * (cell + 14)}">` +
+    ICONS.map(([name, body], i) => { const x = (i % cols) * cell, y = Math.floor(i / cols) * (cell + 14);
+      return `<svg x="${x + 14}" y="${y + 6}" width="64" height="64" viewBox="0 0 64 64">${body}</svg>` +
+        `<text x="${x + cell / 2}" y="${y + 90}" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#59607a">${i + 1} ${name}</text>`; }).join("") + `</svg>`;
+  writeFileSync(new URL("assets/christmas-icons.svg", import.meta.url), sheet);
+  console.log("assets/christmas-icons.sprite3, assets/christmas-icons.svg");
+}
 
 // The sounds on their own, for the library page.
 mkdirSync(new URL("effects/sounds/", import.meta.url), { recursive: true });
@@ -159,6 +176,13 @@ create clone of [FX Float Text v]</pre></div>
     <div class="grid">
 ${textCards}
     </div>
+  </section>
+
+  <section class="stack">
+    <h2>Picture sprites</h2>
+    <p>One sprite full of pictures, with no code: use them for your own games. <b>Christmas Icons</b> has 40 Christmas and winter icons, all the same size, with their centre in the middle. Switch to one by name (<code>switch costume to (bell)</code>) or by number (<code>pick random 1 to 40</code>). The Find It! and Memory starter packs are made with it.</p>
+    <img src="assets/christmas-icons.svg" alt="The 40 Christmas icons with their names and numbers" width="736" height="530" style="width:100%;height:auto;background:#fff;border-radius:12px;border:1px solid var(--line)">
+    <a class="btn" href="assets/christmas-icons.sprite3" download>Download christmas-icons.sprite3</a>
   </section>
 
   <section class="stack">

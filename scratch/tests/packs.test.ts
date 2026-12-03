@@ -105,3 +105,78 @@ test("snowball fight pack, finished: throw, hit a snowman for a point, get hit b
   const said = await t.page(w => (w.vm.runtime.getSpriteTargetByName("Player") as any).getCustomState?.("Scratch.looks")?.text);
   t.expect(String(said).startsWith("Time's up"), `says "${said}"`);
 });
+
+// Clones with their costume number and their own variables.
+type K = { id: string; x: number; y: number; n: number; costume: string; visible: boolean; vars: Record<string, any> };
+const kclones = (t: T, name: string) => t.page((w, n) => w.vm.runtime.targets.filter((c: any) => !c.isOriginal && c.sprite.name === n).map((c: any) => ({
+  id: c.id, x: c.x, y: c.y, n: c.currentCostume + 1, costume: c.getCostumes()[c.currentCostume].name, visible: c.visible,
+  vars: Object.fromEntries((Object.values(c.variables) as any[]).map((v: any) => [v.name, v.value])) })), name) as Promise<K[]>;
+// "Click" one clone the way Scratch does: start its "when this sprite clicked" scripts.
+const clickClone = (t: T, id: string) => t.page((w, i) => { const c = w.vm.runtime.getTargetById(i); w.vm.runtime.startHats("event_whenthisspriteclicked", null, c); }, id);
+
+test("find it pack: a jumble of 36 icons, all kinds", async t => {
+  await t.load(pack("find-it")); await t.greenFlag(); await t.frames(3);
+  const c = await kclones(t, "Icon");
+  t.expect(c.length === 36 && c.every(k => k.visible), `36 shown: ${c.length}`);
+  t.expect(new Set(c.map(k => k.n)).size > 15, `many kinds: ${new Set(c.map(k => k.n)).size}`);
+});
+
+test("find it pack, finished: the wanted icon is there once; the right click scores and deals more; the clock runs", async t => {
+  await t.load(pack("find-it", true)); await t.greenFlag(); await t.frames(3);
+  const target = Number(await t.get("target"));
+  let c = await kclones(t, "Icon");
+  const box = await target_(t);
+  t.expect(c.length === 24 && c.filter(k => k.n === target).length === 1, `24 icons, the target once: ${c.filter(k => k.n === target).length}`);
+  t.expect(box.visible && box.costume === c.find(k => k.n === target)!.costume, `the box shows it: ${box.costume}`);
+  await clickClone(t, c.find(k => k.n !== target)!.id); await t.frames(3);
+  t.expect(Number(await t.get("score")) === 0, "a wrong one doesn't score");
+  await t.screenshot(pic("find-it"));
+  await clickClone(t, c.find(k => k.n === target)!.id); await t.frames(3);
+  c = await kclones(t, "Icon");
+  t.expect(Number(await t.get("score")) === 1 && c.length === 28, `scored, and a new jumble of 28: ${await t.get("score")} ${c.length}`);
+  const target2 = Number(await t.get("target"));
+  t.expect(c.filter(k => k.n === target2).length === 1, "the new target is there once");
+  await t.frames(35);
+  t.expect(Number(await t.get("time")) < 60, "the clock runs");
+});
+const target_ = (t: T) => target(t, "Icon");
+
+test("memory pack: 20 cards face down, each icon twice, in a 5 × 4 grid", async t => {
+  await t.load(pack("memory")); await t.greenFlag(); await t.frames(3);
+  const c = await kclones(t, "Card");
+  t.expect(c.length === 20 && c.every(k => k.costume === "back"), `20 face down: ${c.length}`);
+  const faces = new Map<number, number>(); for (const k of c) faces.set(Number(k.vars.face), (faces.get(Number(k.vars.face)) ?? 0) + 1);
+  t.expect(faces.size === 10 && [...faces.values()].every(n => n === 2), `10 pairs: ${JSON.stringify([...faces])}`);
+  t.expect(new Set(c.map(k => `${k.x},${k.y}`)).size === 20 && new Set(c.map(k => k.x)).size === 5 && new Set(c.map(k => k.y)).size === 4, "a 5 × 4 grid");
+});
+
+test("memory pack, finished: a pair stays open, a miss turns back, only two at a time, moves, and the win", async t => {
+  await t.load(pack("memory", true)); await t.greenFlag(); await t.frames(3);
+  let c = await kclones(t, "Card");
+  const byFace = (f: number) => c.filter(k => Number(k.vars.face) === f);
+  const f1 = Number(c[0].vars.face), pair = byFace(f1), other = c.find(k => Number(k.vars.face) !== f1)!;
+  // A miss: two different cards turn back after a moment.
+  await clickClone(t, pair[0].id); await t.frames(2); await clickClone(t, other.id); await t.frames(2);
+  const third = c.find(k => ![f1, Number(other.vars.face)].includes(Number(k.vars.face)))!;
+  await clickClone(t, third.id); await t.frames(2);
+  c = await kclones(t, "Card");
+  t.expect(c.find(k => k.id === third.id)!.costume === "back", "a third card can't open while two are open");
+  await t.frames(40);
+  c = await kclones(t, "Card");
+  t.expect(c.every(k => k.costume === "back") && Number(await t.get("moves")) === 1, `both back, 1 move: ${await t.get("moves")}`);
+  // A match stays open.
+  await clickClone(t, pair[0].id); await t.frames(2); await clickClone(t, pair[1].id); await t.frames(15);
+  c = await kclones(t, "Card");
+  t.expect(byFace(f1).every(k => k.vars.state === "done" && k.costume !== "back") && Number(await t.get("pairs")) === 1, `pair stays: pairs ${await t.get("pairs")}`);
+  // Two more pairs for the picture, then all the rest.
+  const faces = [...new Set(c.map(k => Number(k.vars.face)))].filter(f => f !== f1);
+  for (const [i, f] of faces.entries()) {
+    const [a, b] = byFace(f);
+    await clickClone(t, a.id); await t.frames(2); await clickClone(t, b.id); await t.frames(15);
+    if (i === 2) { await clickClone(t, byFace(faces[5])[0].id); await t.frames(3); await t.screenshot(pic("memory")); await clickClone(t, byFace(faces[5])[1].id); await t.frames(15); }
+  }
+  await t.frames(5);
+  t.expect(Number(await t.get("pairs")) === 10, `all pairs: ${await t.get("pairs")}`);
+  const said = await t.page(w => w.vm.runtime.targets.filter((c: any) => !c.isOriginal && c.sprite.name === "Card").map((c: any) => c.getCustomState?.("Scratch.looks")?.text).find((x: any) => x));
+  t.expect(String(said).startsWith("All pairs in 11 moves"), `says "${said}"`);
+});

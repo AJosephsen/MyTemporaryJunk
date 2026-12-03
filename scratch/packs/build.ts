@@ -1,7 +1,7 @@
 // Builds the starter packs: for each pack, packs/<name>/<name>.sb3 (the pack) and packs/<name>/<name>-finished.sb3
 // (every idea added), and the packs page, packs/index.html, whose idea cards show the scripts each idea adds.
 // Run: node --experimental-strip-types --no-warnings build.ts
-import { writeFileSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { projectJson } from "../lib/tutorial.ts";
 import { projectScripts } from "../tools/scratchblocks/to-scratchblocks.ts";
 import type { Pack } from "./pack.ts";
@@ -9,8 +9,9 @@ import { christmasCard } from "./christmas-card/pack.ts";
 import { snowballFight } from "./snowball-fight/pack.ts";
 import { findIt } from "./find-it/pack.ts";
 import { memory } from "./memory/pack.ts";
+import { BASIC_PACKS } from "./basic-packs.ts";
 
-export const PACKS: Pack[] = [christmasCard, snowballFight, findIt, memory];
+export const PACKS: Pack[] = [...BASIC_PACKS, christmasCard, snowballFight, findIt, memory];
 // Which script is "the same one" in another version: a custom block by its definition line, any other script by its
 // hat and first block.
 const head = (s: string) => s.split("\n").slice(0, s.startsWith("define ") ? 1 : 2).join("\n");
@@ -19,6 +20,7 @@ const here = (f: string) => new URL(f, import.meta.url);
 
 const sections: string[] = [];
 for (const pack of PACKS) {
+  mkdirSync(here(`${pack.name}/`), { recursive: true });
   const base = pack.build([]), finished = pack.build(pack.ideas.map(i => i.id));
   writeFileSync(here(`${pack.name}/${pack.name}.sb3`), base);
   writeFileSync(here(`${pack.name}/${pack.name}-finished.sb3`), finished);
@@ -34,19 +36,28 @@ for (const pack of PACKS) {
   const ids = pack.ideas.map(i => i.id);
   const ideas = pack.ideas.map((idea, n) => {
     const prev = projectScripts(projectJson(pack.build(ids.slice(0, n)))), after = projectScripts(projectJson(pack.build(ids.slice(0, n + 1))));
-    const panels = pack.targets.flatMap(t => (after[t] ?? []).filter(s => !(prev[t] ?? []).includes(s)).map(s => {
-      // "changed" if this sprite had a script with the same first lines before (the same hat, and the same first block).
-      const changed = (prev[t] ?? []).some(o => head(o) === head(s));
-      return `<div class="blocks-panel"><div class="label">${esc(t)} <span class="tag ${changed ? "changed" : "new"}">${changed ? "changed" : "new"}</span></div><pre class="blocks">${esc(s)}</pre></div>`;
-    }));
+    // Pair old and new scripts: the same script (by its head), or else the only old and new script with the same
+    // hat block, is "changed"; a new script with no old partner is "new"; an old script with no new partner is removed.
+    const hat = (x: string) => x.split("\n")[0];
+    const panels: string[] = [], removed: string[] = [];
+    for (const t of pack.targets) {
+      const gone = (prev[t] ?? []).filter(o => !(after[t] ?? []).includes(o)), added = (after[t] ?? []).filter(s => !(prev[t] ?? []).includes(s));
+      const partner = new Map<string, string>();
+      for (const s of added) { const o = gone.find(o => !partner.has(o) && head(o) === head(s)); if (o) partner.set(o, s); }
+      for (const s of added) if (![...partner.values()].includes(s)) {
+        const sameHat = gone.filter(o => !partner.has(o) && hat(o) === hat(s)), addedSameHat = added.filter(a => ![...partner.values()].includes(a) && hat(a) === hat(s));
+        if (sameHat.length === 1 && addedSameHat.length === 1) partner.set(sameHat[0], s);
+      }
+      for (const s of added) {
+        const changed = [...partner.values()].includes(s);
+        panels.push(`<div class="blocks-panel"><div class="label">${esc(t)} <span class="tag ${changed ? "changed" : "new"}">${changed ? "changed" : "new"}</span></div><pre class="blocks">${esc(s)}</pre></div>`);
+      }
+      for (const o of gone) if (!partner.has(o)) removed.push(`${esc(t)}: <code>${esc(o.split("\n").slice(0, 2).join(" … "))}</code>`);
+    }
     if (!panels.length) throw new Error(`${pack.name}: idea ${idea.id} adds no scripts`);
-    // Scripts this idea replaces (a "changed" script replaces its old version; anything else that is gone is listed).
-    const removed = pack.targets.flatMap(t => (prev[t] ?? []).filter(o => !(after[t] ?? []).includes(o))
-      .filter(o => !(after[t] ?? []).some(s => head(s) === head(o)))
-      .map(o => `${esc(t)}: <code>${esc(o.split("\n").slice(0, 2).join(" … "))}</code>`));
     const note = removed.length ? `<p class="remove"><b>Remove</b> ${removed.join(", ")}: this idea replaces it.</p>` : "";
     return `      <article class="idea">
-        <h4><span class="n">${n + 1}</span> ${esc(idea.title)}</h4>
+        <h4><span class="n">${n + 1}</span> ${esc(idea.title)}${(idea.concepts ?? []).map(c => ` <span class="chip ${c.toLowerCase()}">${esc(c)}</span>`).join("")}</h4>
         <p>${esc(idea.text)}</p>
         ${note}${panels.join("\n        ")}
       </article>`;
@@ -110,6 +121,11 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.chip { font: 700 0.72rem var(--body); padding: 2px 8px; border-radius: 99px; vertical-align: middle; margin-left: 4px; color: #fff; }
+.chip.event { background: #d99e00; } .chip.loop { background: #c88330; } .chip.condition { background: #3c8f5a; } .chip.looks { background: #7d5bd6; }
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.concepts div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.95rem; color: var(--muted); }
+.concepts b { display: block; margin-bottom: 4px; }
 .remove { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 0.95rem; }
 .remove code { font-size: 0.85em; }
 .ideas { display: grid; gap: 14px; }
@@ -131,6 +147,12 @@ footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--li
     <h1>Starter Packs</h1>
     <p>Ready-made sprites, sounds and a little code that already works. Open a pack in the Scratch editor (<b>File › Load from your computer</b>), click the green flag, and then add the ideas, one small script at a time. No tutorial needed: every sprite has a note in its code area that says what to try.</p>
   </header>
+  <section class="concepts" aria-label="What the ideas teach">
+    <div><b><span class="chip event">Event</span></b>"When something happens, do this": when the flag is clicked, when this sprite is clicked, when a key is pressed, when I receive a message.</div>
+    <div><b><span class="chip loop">Loop</span></b>Do something again and again: <i>repeat 10</i> does it ten times, <i>forever</i> never stops.</div>
+    <div><b><span class="chip condition">Condition</span></b>Only if something is true: <i>if … then</i>, <i>if … else</i>, and <i>wait until</i>.</div>
+    <div><b><span class="chip looks">Looks</span></b>How a sprite looks and talks: costumes, <i>say</i>, size, colour, show and hide.</div>
+  </section>
 ${sections.join("\n")}
   <footer>The artwork and sounds are original, made in code. Every idea is tested: the "finished example" has them all.</footer>
 </main>

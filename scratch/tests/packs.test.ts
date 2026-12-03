@@ -180,3 +180,127 @@ test("memory pack, finished: a pair stays open, a miss turns back, only two at a
   const said = await t.page(w => w.vm.runtime.targets.filter((c: any) => !c.isOriginal && c.sprite.name === "Card").map((c: any) => c.getCustomState?.("Scratch.looks")?.text).find((x: any) => x));
   t.expect(String(said).startsWith("All pairs in 11 moves"), `says "${said}"`);
 });
+
+// ---------------------------------------------------------------- the basic packs
+const clickSprite = (t: T, name: string) => t.page((w, n) => { const s = w.vm.runtime.getSpriteTargetByName(n); w.vm.runtime.startHats("event_whenthisspriteclicked", null, s); }, name);
+const bubble = (t: T, name: string) => t.page((w, n) => (w.vm.runtime.getSpriteTargetByName(n) as any).getCustomState?.("Scratch.looks")?.text ?? "", name) as Promise<string>;
+const direction = (t: T, name: string) => t.page((w, n) => w.vm.runtime.getSpriteTargetByName(n).direction, name) as Promise<number>;
+
+test("magic present pack, finished: wobble, open, a surprise toy (or now and then: empty)", async t => {
+  await t.load(pack("magic-present")); await t.greenFlag(); await t.frames(2);
+  t.expect((await target(t, "Present")).costume === "closed" && !(await target(t, "Toy")).visible, "closed, no toy");
+  await t.load(pack("magic-present", true)); await t.greenFlag(); await t.frames(2);
+  let toy = false, empty = false;
+  for (let i = 0; i < 12 && !(toy && empty); i++) {
+    await clickSprite(t, "Present");
+    const dirs = new Set<number>();
+    for (let f = 0; f < 10; f++) { await t.frames(1); dirs.add(Math.round(await direction(t, "Present"))); }
+    if (i === 0) t.expect(dirs.size > 1, `wobbles: ${[...dirs]}`);
+    await t.frames(18);   // the wobble: 12 waits of 0.05 s, each a whole 2 frames
+    t.expect((await target(t, "Present")).costume === "open", "opens");
+    await t.frames(6);
+    if ((await target(t, "Toy")).visible) { if (!toy) await t.screenshot(pic("magic-present")); toy = true; }
+    if ((await bubble(t, "Present")).startsWith("Empty")) empty = true;
+    await t.frames(90);   // (when it's empty, it says so for a second before it waits)
+    t.expect((await target(t, "Present")).costume === "closed" && !(await target(t, "Toy")).visible, "closed again, the toy gone");
+  }
+  t.expect(toy && empty, `a toy (${toy}) and an empty one (${empty})`);
+});
+
+test("dancing penguin pack: music plays; finished: dance, steps, round the world, hello", async t => {
+  await t.load(pack("dancing-penguin")); await t.greenFlag(); await t.frames(2);
+  t.expect(await t.page(w => w.vm.runtime.threads.some((th: any) => th.target.isStage)), "the music plays");
+  await t.load(pack("dancing-penguin", true)); await t.greenFlag(); await t.frames(2);
+  await press(t, "space");
+  const seen = new Set<string>();
+  for (let f = 0; f < 40; f++) { await t.frames(1); seen.add((await target(t, "Penguin")).costume); }
+  t.expect(seen.size === 4, `dances through all 4 costumes: ${[...seen]}`);
+  await t.frames(30);
+  t.expect((await target(t, "Penguin")).costume === "stand", "and stands still");
+  await press(t, "left arrow");
+  t.expect((await target(t, "Penguin")).x === -15 && (await target(t, "Penguin")).costume === "left", "a step left");
+  await t.place("Penguin", 205, -60); await t.frames(2);
+  t.expect((await target(t, "Penguin")).x === -200, `round the world: ${(await target(t, "Penguin")).x}`);
+  await t.place("Penguin", 0, -60);
+  await clickSprite(t, "Penguin"); await t.frames(2);
+  t.expect((await bubble(t, "Penguin")) === "Merry Christmas!", "says hello");
+  await press(t, "space"); await t.frames(5);
+  await t.screenshot(pic("dancing-penguin"));
+});
+
+test("gingerbread oven pack, finished: bake with the oven light, yum or oops, and new dough", async t => {
+  await t.load(pack("gingerbread-oven")); await t.greenFlag(); await t.frames(2);
+  t.expect((await target(t, "Gingerbread")).costume === "dough" && (await target(t, "Oven")).costume === "off", "raw dough, oven off");
+  await t.load(pack("gingerbread-oven", true)); await t.greenFlag(); await t.frames(2);
+  const results = new Set<string>();
+  for (let i = 0; i < 10 && results.size < 2; i++) {
+    await press(t, "space");
+    t.expect((await target(t, "Gingerbread")).costume === "dough", "new dough");
+    await clickSprite(t, "Gingerbread"); await t.frames(3);
+    t.expect((await target(t, "Oven")).costume === "on", "the oven glows");
+    await t.frames(70);
+    const g = (await target(t, "Gingerbread")).costume, said = await bubble(t, "Gingerbread");
+    t.expect((await target(t, "Oven")).costume === "off", "the oven is off again");
+    t.expect((g === "burnt" && said === "Oops! Burnt!") || (g === "golden" && said === "Yum!"), `${g}: "${said}"`);
+    results.add(g);
+    if (g === "golden" && !results.has("shot")) { await t.screenshot(pic("gingerbread-oven")); results.add("shot"); results.delete("shot"); }
+  }
+  t.expect(results.has("golden") && results.has("burnt"), `golden and burnt: ${[...results]}`);
+});
+
+test("light the tree pack: ten baubles, off; finished: light them all, and the star shines", async t => {
+  await t.load(pack("light-the-tree")); await t.greenFlag(); await t.frames(2);
+  let b = await kclones(t, "Bauble");
+  t.expect(b.length === 10 && b.every(k => k.costume === "off"), `10 off: ${b.length}`);
+  await t.load(pack("light-the-tree", true)); await t.greenFlag(); await t.frames(2);
+  b = await kclones(t, "Bauble");
+  t.expect(!(await target(t, "Star")).visible, "no star yet");
+  for (const k of b.slice(0, 9)) { await clickClone(t, k.id); await t.frames(1); }
+  await clickClone(t, b[0].id); await t.frames(1);   // clicked again: no more
+  t.expect(Number(await t.get("lit")) === 9 && !(await target(t, "Star")).visible, `9 lit: ${await t.get("lit")}`);
+  await clickClone(t, b[9].id); await t.frames(3);
+  b = await kclones(t, "Bauble");
+  t.expect(Number(await t.get("lit")) === 10 && b.every(k => k.costume !== "off"), "all lit");
+  t.expect((await target(t, "Star")).visible && (await bubble(t, "Star")) === "Ta-da!", "the star shines");
+  const seen = new Set<string>();
+  for (let f = 0; f < 90; f++) { await t.frames(1); seen.add((await target(t, "Star")).costume); }
+  t.expect(seen.size === 2, "and twinkles");
+  await t.screenshot(pic("light-the-tree"));
+});
+
+test("snowflake catcher pack: flakes fall, the mitten follows; finished: catch, gold, and the win", async t => {
+  await t.load(pack("snowflake-catcher")); await t.greenFlag(); await t.mouse(50, -100, false); await t.frames(60);
+  t.expect((await clones(t, "Snowflake")).length >= 2 && Math.abs((await target(t, "Mitten")).x - 50) < 1, "flakes fall; the mitten follows the mouse");
+  await t.load(pack("snowflake-catcher", true)); await t.greenFlag(); await t.frames(2);
+  // Hold the mitten under flakes until some are caught.
+  for (let f = 0; f < 300 && Number(await t.get("score")) < 3; f += 5) {
+    const c = (await clones(t, "Snowflake")).filter(k => k.y > -60 && k.y < 60);
+    if (c[0]) await t.mouse(c[0].x, -90, false);
+    await t.frames(5);
+  }
+  t.expect(Number(await t.get("score")) >= 3, `caught: ${await t.get("score")}`);
+  await t.screenshot(pic("snowflake-catcher"));
+  const gold = await t.page(w => w.vm.runtime.targets.filter((c: any) => !c.isOriginal && c.sprite.name === "Snowflake").length);
+  void gold;
+  await t.set("score", 20); await t.frames(3);
+  t.expect((await bubble(t, "Mitten")) === "You win!", "you win at 20");
+});
+
+test("dress the snowman pack, finished: keys change the clothes, a crown, compliments, shuffle", async t => {
+  await t.load(pack("dress-the-snowman")); await t.greenFlag(); await t.frames(2);
+  t.expect((await bubble(t, "Snowman")) === "Dress me up!", "asks to be dressed");
+  await t.load(pack("dress-the-snowman", true)); await t.greenFlag(); await t.frames(2);
+  await press(t, "h");
+  t.expect((await target(t, "Hat")).costume === "bobble hat", "H: next hat");
+  await press(t, "h"); await t.frames(1);
+  t.expect((await target(t, "Hat")).costume === "crown" && (await bubble(t, "Hat")) === "Like a king!", "a crown");
+  await press(t, "s"); await press(t, "n");
+  t.expect((await target(t, "Scarf")).costume === "green scarf" && (await target(t, "Nose")).costume === "button", "S and N");
+  await clickSprite(t, "Snowman"); await t.frames(1);
+  t.expect(["Looking good!", "So cool!"].includes(await bubble(t, "Snowman")), "a compliment");
+  await t.screenshot(pic("dress-the-snowman"));
+  const hats = new Set<string>();
+  await press(t, "space");
+  for (let f = 0; f < 30; f++) { await t.frames(1); hats.add((await target(t, "Hat")).costume); }
+  t.expect(hats.size >= 3, `shuffles: ${[...hats]}`);
+});

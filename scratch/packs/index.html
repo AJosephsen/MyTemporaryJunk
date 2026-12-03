@@ -34,6 +34,11 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.chip { font: 700 0.72rem var(--body); padding: 2px 8px; border-radius: 99px; vertical-align: middle; margin-left: 4px; color: #fff; }
+.chip.event { background: #d99e00; } .chip.loop { background: #c88330; } .chip.condition { background: #3c8f5a; } .chip.looks { background: #7d5bd6; }
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.concepts div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.95rem; color: var(--muted); }
+.concepts b { display: block; margin-bottom: 4px; }
 .remove { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 0.95rem; }
 .remove code { font-size: 0.85em; }
 .ideas { display: grid; gap: 14px; }
@@ -55,6 +60,489 @@ footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--li
     <h1>Starter Packs</h1>
     <p>Ready-made sprites, sounds and a little code that already works. Open a pack in the Scratch editor (<b>File › Load from your computer</b>), click the green flag, and then add the ideas, one small script at a time. No tutorial needed: every sprite has a note in its code area that says what to try.</p>
   </header>
+  <section class="concepts" aria-label="What the ideas teach">
+    <div><b><span class="chip event">Event</span></b>"When something happens, do this": when the flag is clicked, when this sprite is clicked, when a key is pressed, when I receive a message.</div>
+    <div><b><span class="chip loop">Loop</span></b>Do something again and again: <i>repeat 10</i> does it ten times, <i>forever</i> never stops.</div>
+    <div><b><span class="chip condition">Condition</span></b>Only if something is true: <i>if … then</i>, <i>if … else</i>, and <i>wait until</i>.</div>
+    <div><b><span class="chip looks">Looks</span></b>How a sprite looks and talks: costumes, <i>say</i>, size, colour, show and hide.</div>
+  </section>
+  <section class="pack" id="magic-present">
+    <img class="shot" src="magic-present/magic-present.png" alt="Magic Present starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 6+</span>
+      <h2>Magic Present</h2>
+      <p>A present on the table. What's inside? Make it wobble, open, and pop out a surprise.</p>
+      <div class="buttons"><a class="btn" href="magic-present/magic-present.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="magic-present/magic-present-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The green flag closes the present and hides the toy.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Toy</b>: 40 costumes</li>
+        <li><b>Present</b>: 2 costumes, sound <i>pop</i></li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Open it <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>When the present is clicked, it pops open, waits a second, and closes again.</p>
+        <div class="blocks-panel"><div class="label">Present <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+switch costume to (open v)
+start sound (pop v)
+wait (1) seconds
+switch costume to (closed v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Wobble first <span class="chip loop">Loop</span></h4>
+        <p>Before it opens, it wobbles: repeat 6 times, turn right a little, then left.</p>
+        <div class="blocks-panel"><div class="label">Present <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+repeat (6)
+  turn right (10) degrees
+  wait (0.05) seconds
+  turn right (-10) degrees
+  wait (0.05) seconds
+end
+switch costume to (open v)
+start sound (pop v)
+wait (1) seconds
+switch costume to (closed v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> A surprise inside <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>When it opens, it broadcasts 'surprise'. The Toy sprite (40 costumes!) picks a random costume, rises out of the present, and hides again.</p>
+        <div class="blocks-panel"><div class="label">Present <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+repeat (6)
+  turn right (10) degrees
+  wait (0.05) seconds
+  turn right (-10) degrees
+  wait (0.05) seconds
+end
+switch costume to (open v)
+start sound (pop v)
+broadcast (surprise v)
+wait (1.5) seconds
+switch costume to (closed v)</pre></div>
+        <div class="blocks-panel"><div class="label">Toy <span class="tag new">new</span></div><pre class="blocks">when I receive [surprise v]
+go to x: (0) y: (-20)
+switch costume to (pick random (1) to (40))
+show
+repeat (10)
+  change y by (8)
+end
+wait (1) seconds
+hide</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Sometimes empty <span class="chip condition">Condition</span></h4>
+        <p>One time in four the present is empty: if pick random 1 to 4 = 1, say 'Empty! Try again.', else broadcast 'surprise'.</p>
+        <div class="blocks-panel"><div class="label">Present <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+repeat (6)
+  turn right (10) degrees
+  wait (0.05) seconds
+  turn right (-10) degrees
+  wait (0.05) seconds
+end
+switch costume to (open v)
+start sound (pop v)
+if &lt;(pick random (1) to (4)) = (1)&gt; then
+  say [Empty! Try again.] for (1) seconds
+else
+  broadcast (surprise v)
+end
+wait (1.5) seconds
+switch costume to (closed v)</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="dancing-penguin">
+    <img class="shot" src="dancing-penguin/dancing-penguin.png" alt="Dancing Penguin starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 6+</span>
+      <h2>Dancing Penguin</h2>
+      <p>A penguin with four dance moves, and music that already plays. Teach it to dance!</p>
+      <div class="buttons"><a class="btn" href="dancing-penguin/dancing-penguin.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="dancing-penguin/dancing-penguin-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The music plays (the Stage).</li><li>The green flag puts the penguin in the middle.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop, sound <i>music</i></li>
+        <li><b>Penguin</b>: 4 costumes</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Dance! <span class="chip event">Event</span> <span class="chip loop">Loop</span> <span class="chip looks">Looks</span></h4>
+        <p>When space is pressed: repeat 8 times, next costume and wait a little. Then stand still again.</p>
+        <div class="blocks-panel"><div class="label">Penguin <span class="tag new">new</span></div><pre class="blocks">when [space v] key pressed
+repeat (8)
+  next costume
+  wait (0.2) seconds
+end
+switch costume to (stand v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Step left and right <span class="chip event">Event</span></h4>
+        <p>The arrow keys: lean that way (a costume) and take a step (change x).</p>
+        <div class="blocks-panel"><div class="label">Penguin <span class="tag new">new</span></div><pre class="blocks">when [left arrow v] key pressed
+switch costume to (left v)
+change x by (-15)</pre></div>
+        <div class="blocks-panel"><div class="label">Penguin <span class="tag new">new</span></div><pre class="blocks">when [right arrow v] key pressed
+switch costume to (right v)
+change x by (15)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Round the world <span class="chip condition">Condition</span> <span class="chip loop">Loop</span></h4>
+        <p>Off one side, back in on the other: forever, if x position &gt; 200 then set x to -200 (and the other way round).</p>
+        <div class="blocks-panel"><div class="label">Penguin <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+forever
+  if &lt;(x position) &gt; (200)&gt; then
+    set x to (-200)
+  end
+  if &lt;(x position) &lt; (-200)&gt; then
+    set x to (200)
+  end
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Say hello <span class="chip looks">Looks</span> <span class="chip event">Event</span></h4>
+        <p>Click the penguin: it changes colour and says 'Merry Christmas!'.</p>
+        <div class="blocks-panel"><div class="label">Penguin <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+change [color v] effect by (25)
+say [Merry Christmas!] for (2) seconds</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="gingerbread-oven">
+    <img class="shot" src="gingerbread-oven/gingerbread-oven.png" alt="Gingerbread Oven starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 7+</span>
+      <h2>Gingerbread Oven</h2>
+      <p>A gingerbread in the oven, still raw. Bake it, but not too long!</p>
+      <div class="buttons"><a class="btn" href="gingerbread-oven/gingerbread-oven.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="gingerbread-oven/gingerbread-oven-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The green flag puts raw dough in the oven, with the oven off.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Oven</b>: 2 costumes</li>
+        <li><b>Gingerbread</b>: 3 costumes</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Bake it <span class="chip event">Event</span> <span class="chip loop">Loop</span> <span class="chip looks">Looks</span></h4>
+        <p>Click the gingerbread: repeat 2 times, wait 1 second and next costume. Raw, golden, burnt!</p>
+        <div class="blocks-panel"><div class="label">Gingerbread <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+repeat (2)
+  wait (1) seconds
+  next costume
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> A new one <span class="chip event">Event</span></h4>
+        <p>Space puts new dough in: switch costume to dough.</p>
+        <div class="blocks-panel"><div class="label">Gingerbread <span class="tag new">new</span></div><pre class="blocks">when [space v] key pressed
+switch costume to (dough v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Yum or oops? <span class="chip condition">Condition</span></h4>
+        <p>Bake a random time (repeat pick random 1 to 2). Then: if the costume name = burnt, say 'Oops! Burnt!', else say 'Yum!'.</p>
+        <div class="blocks-panel"><div class="label">Gingerbread <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+repeat (pick random (1) to (2))
+  wait (1) seconds
+  next costume
+end
+if &lt;(costume [name v]) = [burnt]&gt; then
+  say [Oops! Burnt!] for (2) seconds
+else
+  say [Yum!] for (2) seconds
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> The oven light <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>The gingerbread broadcasts 'bake' when it starts and 'done' when it stops. The oven glows in between.</p>
+        <div class="blocks-panel"><div class="label">Oven <span class="tag new">new</span></div><pre class="blocks">when I receive [bake v]
+switch costume to (on v)</pre></div>
+        <div class="blocks-panel"><div class="label">Oven <span class="tag new">new</span></div><pre class="blocks">when I receive [done v]
+switch costume to (off v)</pre></div>
+        <div class="blocks-panel"><div class="label">Gingerbread <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+broadcast (bake v)
+repeat (pick random (1) to (2))
+  wait (1) seconds
+  next costume
+end
+broadcast (done v)
+if &lt;(costume [name v]) = [burnt]&gt; then
+  say [Oops! Burnt!] for (2) seconds
+else
+  say [Yum!] for (2) seconds
+end</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="light-the-tree">
+    <img class="shot" src="light-the-tree/light-the-tree.png" alt="Light the Tree starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 6+</span>
+      <h2>Light the Tree</h2>
+      <p>A Christmas tree with ten baubles, all switched off. Light them up, and the star shines when they're all on!</p>
+      <div class="buttons"><a class="btn" href="light-the-tree/light-the-tree.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="light-the-tree/light-the-tree-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The Bauble sprite hangs ten baubles (clones) on the tree, all off.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Tree</b>: 1 costume</li>
+        <li><b>Bauble</b>: 4 costumes</li>
+        <li><b>Star</b>: 2 costumes</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Light a bauble <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>Click a bauble: switch costume to (pick random 2 to 4): red, gold or blue.</p>
+        <div class="blocks-panel"><div class="label">Bauble <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+switch costume to (pick random (2) to (4))</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Count them <span class="chip condition">Condition</span></h4>
+        <p>Only an 'off' bauble counts: if costume name = off, change lit by 1. (Set lit to 0 at the start.)</p>
+        <div class="blocks-panel"><div class="label">Bauble <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+set [lit v] to (0)
+go to x: (0) y: (55)
+create clone of (myself v)
+go to x: (-22) y: (20)
+create clone of (myself v)
+go to x: (22) y: (20)
+create clone of (myself v)
+go to x: (-40) y: (-20)
+create clone of (myself v)
+go to x: (0) y: (-20)
+create clone of (myself v)
+go to x: (40) y: (-20)
+create clone of (myself v)
+go to x: (-60) y: (-65)
+create clone of (myself v)
+go to x: (-20) y: (-65)
+create clone of (myself v)
+go to x: (20) y: (-65)
+create clone of (myself v)
+go to x: (60) y: (-65)
+create clone of (myself v)</pre></div>
+        <div class="blocks-panel"><div class="label">Bauble <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
+if &lt;(costume [name v]) = [off]&gt; then
+  change [lit v] by (1)
+end
+switch costume to (pick random (2) to (4))</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> The star <span class="chip condition">Condition</span> <span class="chip looks">Looks</span></h4>
+        <p>The star hides, then waits until lit = 10, shows, and says 'Ta-da!'.</p>
+        <div class="blocks-panel"><div class="label">Star <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+hide
+switch costume to (star v)
+wait until &lt;(lit) = (10)&gt;
+show
+say [Ta-da!] for (2) seconds</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Twinkle <span class="chip loop">Loop</span></h4>
+        <p>Then the star twinkles forever: next costume, wait a little.</p>
+        <div class="blocks-panel"><div class="label">Star <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+hide
+switch costume to (star v)
+wait until &lt;(lit) = (10)&gt;
+show
+say [Ta-da!] for (2) seconds
+forever
+  next costume
+  wait (0.4) seconds
+end</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="snowflake-catcher">
+    <img class="shot" src="snowflake-catcher/snowflake-catcher.png" alt="Snowflake Catcher starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 7+</span>
+      <h2>Snowflake Catcher</h2>
+      <p>Snowflakes fall, and a mitten follows your mouse. Catch them!</p>
+      <div class="buttons"><a class="btn" href="snowflake-catcher/snowflake-catcher.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="snowflake-catcher/snowflake-catcher-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>Snowflakes fall (clones).</li><li>The mitten follows the mouse.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Snowflake</b>: 2 costumes, sound <i>ting</i></li>
+        <li><b>Mitten</b>: 1 costume</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Catch! <span class="chip condition">Condition</span></h4>
+        <p>A snowflake touching the mitten is caught: if touching Mitten, change score by 1 and delete this clone.</p>
+        <div class="blocks-panel"><div class="label">Mitten <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+set [score v] to (0)
+forever
+  go to (mouse-pointer v)
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Snowflake <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+show
+repeat until &lt;(y position) &lt; (-170)&gt;
+  change y by (-3)
+  if &lt;touching (Mitten v)?&gt; then
+    change [score v] by (1)
+    start sound (ting v)
+    delete this clone
+  end
+end
+delete this clone</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> A happy mitten <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>A caught snowflake broadcasts 'caught'; the mitten grows a little for a moment.</p>
+        <div class="blocks-panel"><div class="label">Mitten <span class="tag new">new</span></div><pre class="blocks">when I receive [caught v]
+set size to (125) %
+wait (0.1) seconds
+set size to (100) %</pre></div>
+        <div class="blocks-panel"><div class="label">Snowflake <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+show
+repeat until &lt;(y position) &lt; (-170)&gt;
+  change y by (-3)
+  if &lt;touching (Mitten v)?&gt; then
+    change [score v] by (1)
+    start sound (ting v)
+    broadcast (caught v)
+    delete this clone
+  end
+end
+delete this clone</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Twenty to win <span class="chip condition">Condition</span></h4>
+        <p>Wait until score = 20, then say 'You win!' and stop.</p>
+        <div class="blocks-panel"><div class="label">Mitten <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+wait until &lt;(score) = (20)&gt;
+say [You win!] for (2) seconds
+stop [all v]</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Gold snowflakes <span class="chip condition">Condition</span> <span class="chip looks">Looks</span></h4>
+        <p>One snowflake in eight is gold and worth 5: if pick random 1 to 8 = 1, switch to the gold costume.</p>
+        <div class="blocks-panel"><div class="label">Snowflake <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+if &lt;(pick random (1) to (8)) = (1)&gt; then
+  switch costume to (gold v)
+else
+  switch costume to (snowflake v)
+end
+show
+repeat until &lt;(y position) &lt; (-170)&gt;
+  change y by (-3)
+  if &lt;touching (Mitten v)?&gt; then
+    if &lt;(costume [name v]) = [gold]&gt; then
+      change [score v] by (5)
+    else
+      change [score v] by (1)
+    end
+    start sound (ting v)
+    broadcast (caught v)
+    delete this clone
+  end
+end
+delete this clone</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="dress-the-snowman">
+    <img class="shot" src="dress-the-snowman/dress-the-snowman.png" alt="Dress the Snowman starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 6+</span>
+      <h2>Dress the Snowman</h2>
+      <p>A snowman with hats, scarves and noses to choose from. Dress him up with the keyboard!</p>
+      <div class="buttons"><a class="btn" href="dress-the-snowman/dress-the-snowman.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="dress-the-snowman/dress-the-snowman-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The snowman says 'Dress me up!' when the green flag is clicked.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop</li>
+        <li><b>Snowman</b>: 1 costume</li>
+        <li><b>Scarf</b>: 3 costumes</li>
+        <li><b>Nose</b>: 3 costumes</li>
+        <li><b>Hat</b>: 5 costumes</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Change clothes <span class="chip event">Event</span> <span class="chip looks">Looks</span></h4>
+        <p>Each piece listens for its own key: H for the hat, S for the scarf, N for the nose. Each one: next costume.</p>
+        <div class="blocks-panel"><div class="label">Hat <span class="tag new">new</span></div><pre class="blocks">when [h v] key pressed
+next costume</pre></div>
+        <div class="blocks-panel"><div class="label">Scarf <span class="tag new">new</span></div><pre class="blocks">when [s v] key pressed
+next costume</pre></div>
+        <div class="blocks-panel"><div class="label">Nose <span class="tag new">new</span></div><pre class="blocks">when [n v] key pressed
+next costume</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Like a king <span class="chip condition">Condition</span></h4>
+        <p>After changing the hat: if costume name = crown, say 'Like a king!'.</p>
+        <div class="blocks-panel"><div class="label">Hat <span class="tag changed">changed</span></div><pre class="blocks">when [h v] key pressed
+next costume
+if &lt;(costume [name v]) = [crown]&gt; then
+  say [Like a king!] for (1) seconds
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> Compliments <span class="chip condition">Condition</span> <span class="chip event">Event</span></h4>
+        <p>Click the snowman: if pick random 1 to 2 = 1 say 'Looking good!', else say 'So cool!'.</p>
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+if &lt;(pick random (1) to (2)) = (1)&gt; then
+  say [Looking good!] for (2) seconds
+else
+  say [So cool!] for (2) seconds
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Shuffle <span class="chip loop">Loop</span> <span class="chip event">Event</span></h4>
+        <p>Space broadcasts 'shuffle': every piece repeats 10 times: switch to a random costume and wait a little.</p>
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag new">new</span></div><pre class="blocks">when [space v] key pressed
+broadcast (shuffle v)</pre></div>
+        <div class="blocks-panel"><div class="label">Hat <span class="tag new">new</span></div><pre class="blocks">when I receive [shuffle v]
+repeat (10)
+  switch costume to (pick random (1) to (5))
+  wait (0.1) seconds
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Scarf <span class="tag new">new</span></div><pre class="blocks">when I receive [shuffle v]
+repeat (10)
+  switch costume to (pick random (1) to (3))
+  wait (0.1) seconds
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Nose <span class="tag new">new</span></div><pre class="blocks">when I receive [shuffle v]
+repeat (10)
+  switch costume to (pick random (1) to (3))
+  wait (0.1) seconds
+end</pre></div>
+      </article>
+    </div>
+  </section>
   <section class="pack" id="christmas-card">
     <img class="shot" src="christmas-card/christmas-card.png" alt="Christmas Card starter pack" width="480" height="360" loading="lazy">
     <div class="head">
@@ -250,7 +738,7 @@ stop [all v]</pre></div>
       <article class="idea">
         <h4><span class="n">4</span> Snowmen throw back</h4>
         <p>A snowman that is up sometimes throws an ice ball down. If it hits you, you lose a point.</p>
-        <div class="blocks-panel"><div class="label">Snowman <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag new">new</span></div><pre class="blocks">when I start as a clone
 forever
   wait (pick random (2) to (5)) seconds
   if &lt;(y position) &gt; (0)&gt; then
@@ -442,12 +930,12 @@ switch costume to (41)</pre></div>
       <article class="idea">
         <h4><span class="n">2</span> Pairs</h4>
         <p>The real game: open two cards. Two the same stay open; otherwise both turn back. Only two cards can be open at a time.</p>
-        <p class="remove"><b>Remove</b> Card: <code>when this sprite clicked … switch costume to (face)</code>: this idea replaces it.</p><div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
 hide
 set [open v] to (0)
 set [pairs v] to (0)
 deal :: custom</pre></div>
-        <div class="blocks-panel"><div class="label">Card <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+        <div class="blocks-panel"><div class="label">Card <span class="tag changed">changed</span></div><pre class="blocks">when this sprite clicked
 if &lt;&lt;(state) = [down]&gt; and &lt;(open) &lt; (2)&gt;&gt; then
   set [state v] to [up]
   switch costume to (face)

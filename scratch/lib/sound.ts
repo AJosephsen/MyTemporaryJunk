@@ -71,3 +71,22 @@ export function wav(samples: Float32Array): Buffer {
   h.write("data", 36); h.writeUInt32LE(data.length, 40);
   return Buffer.concat([h, data]);
 }
+
+/** A bell: a few sine partials (the higher ones die away faster). */
+export function bell(freq: number, seconds: number, loud = 1): Float32Array {
+  const parts: [number, number, number][] = [[1, 1, 0.5], [2, 0.5, 0.25], [2.76, 0.35, 0.15], [5.4, 0.2, 0.06]];
+  const n = Math.round(seconds * RATE), out = new Float32Array(n);
+  for (const [ratio, amp, decay] of parts)
+    for (let i = 0; i < n; i++) { const t = i / RATE; out[i] += loud * amp * Math.sin(2 * Math.PI * freq * ratio * t) * Math.min(1, t / 0.003) * Math.exp(-t / (decay * seconds * 1.6)); }
+  return out;
+}
+
+/** A tune of bells: [semitones above middle C (or null for a rest), beats]; with an optional low note per bar. */
+export function melody(notes: [number | null, number][], bpm: number, bass: (number | null)[] = [], beatsPerBar = 4): Float32Array {
+  const beat = 60 / bpm, f = (s: number) => 261.63 * Math.pow(2, s / 12);
+  const parts: [number, Float32Array][] = [];
+  let at = 0;
+  for (const [s, b] of notes) { if (s !== null) parts.push([at, bell(f(s), Math.max(0.5, b * beat * 1.6), 0.8)]); at += b * beat; }
+  bass.forEach((s, i) => { if (s !== null) parts.push([i * beatsPerBar * beat, bell(f(s), beatsPerBar * beat * 1.1, 0.5)]); });
+  return mix(parts, 0.7);
+}

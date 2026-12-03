@@ -5,7 +5,7 @@
 //   index.html, README.md  lists of the tutorials and games
 // The tooling (generators, workbench, tests) stays in this repository. Everything in <out folder> except .git is
 // replaced.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, copyFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve, basename } from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, startServer } from "./server.ts";
@@ -108,6 +108,26 @@ for (const name of TUTORIALS) {
   console.log(`sprites: ${n + 1} files`);
 }
 
+// ---------------------------------------------------------------- starter packs (packs/): their page and files
+const packNames = readdirSync(join(ROOT, "packs")).filter(n => statSync(join(ROOT, "packs", n)).isDirectory());
+{
+  const src = join(ROOT, "packs"), dst = join(OUT, "packs");
+  let n = 0;
+  for (const name of packNames) {
+    mkdirSync(join(dst, name), { recursive: true });
+    for (const f of readdirSync(join(src, name)).filter(f => /\.(sb3|png)$/.test(f))) { copyFileSync(join(src, name, f), join(dst, name, f)); n++; }
+  }
+  const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  await page.goto("file://" + join(src, "index.html"));
+  await page.waitForFunction(() => Array.from(document.querySelectorAll("pre.blocks")).every(p => p.querySelector("svg")), null, { timeout: 30000 });
+  await page.evaluate(() => { for (const s of Array.from(document.querySelectorAll("script"))) s.remove(); });
+  const html = "<!doctype html>\n" + (await page.content());
+  await page.close();
+  if (/<script/i.test(html)) throw new Error("packs: a script is left");
+  writeFileSync(join(dst, "index.html"), html);
+  console.log(`packs: ${n + 1} files`);
+}
+
 // ---------------------------------------------------------------- games, with a still picture of each
 const server = await startServer();
 for (const [name, from] of GAMES) {
@@ -190,6 +210,13 @@ ${tutorials.map(t => "      " + card(`tutorials/${t.name}/`, t.picture, t.title,
     </div>
   </section>
   <section>
+    <h2>Starter packs</h2>
+    <p>Sprites, sounds and a little code that already works: open a pack, click the green flag, then add the ideas.</p>
+    <div class="grid">
+      ${packNames.map(n => card(`packs/#${n}`, `packs/${n}/${n}.png`, n.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" "), "Starter pack", "Ready-made sprites and sounds, with ideas to add one small script at a time.")).join("\n      ")}
+    </div>
+  </section>
+  <section>
     <h2>Sprites</h2>
     <p>Ready-made sprites for your own projects: download one (<b>.sprite3</b>) and add it in the Scratch editor with <b>Upload Sprite</b>.</p>
     <div class="grid">
@@ -222,6 +249,10 @@ Open \`index.html\` for the overview.
 ${tutorials.map(t => `| [${t.title}](tutorials/${t.name}/index.html) | ${t.eyebrow} | ${t.lead.replace(/\|/g, "/")} |`).join("\n")}
 
 Every tutorial folder has \`starter.sb3\` (artwork, no code) and a \`stepN.sb3\` for the end of each step.
+
+## Starter packs
+
+[Starter packs](packs/index.html): sprites, sounds and a little code that already works, with ideas to add.
 
 ## Sprites
 

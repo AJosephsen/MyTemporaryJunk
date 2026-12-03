@@ -46,8 +46,9 @@ const KIND: Record<string, number> = {
 const GROUP = [0, 0, 0, 1, 2];
 const COLUMN_HEIGHT = 1500;
 
-/** Sets x and y of every script in a sprite's block map (in place). Scripts keep their order within a kind. */
-export function layoutScripts(blocks: Record<string, any>): void {
+/** Sets x and y of every script in a sprite's block map (in place). Scripts keep their order within a kind.
+ *  Returns the right edge of the scripts (where a note can go). */
+export function layoutScripts(blocks: Record<string, any>): number {
   const items = scriptsWithIds(blocks).map(([id, text], i) => {
     const b = blocks[id], kind = KIND[b.opcode] ?? 5;
     return { id, i, kind, group: GROUP[kind] ?? 3, hx: b.x ?? 0, hy: b.y ?? 0, ...scriptSize(text) };
@@ -66,4 +67,5 @@ export function layoutScripts(blocks: Record<string, any>): void {
     colWidth = Math.max(colWidth, it.w + dx);
     group = it.group; inColumn++;
   });
+  return items.length ? x + colWidth : 0;
 }

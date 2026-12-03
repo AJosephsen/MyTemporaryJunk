@@ -45,14 +45,17 @@ export class Project {
   }
 
   sprite(name: string, opts: { blocks?: Blocks; costumes: any[]; sounds?: any[]; layer: number; x?: number; y?: number; visible?: boolean;
-    rotationStyle?: "all around" | "left-right" | "don't rotate" }) {
+    rotationStyle?: "all around" | "left-right" | "don't rotate"; note?: string }) {
     // A block with no parent that does not start a script was created but never placed.
     const strays = Object.values(opts.blocks?.map ?? {}).filter((b: any) => b.parent === null && !b.topLevel);
     if (strays.length) throw new Error(`${name}: ${strays.length} stray blocks (${strays.map((b: any) => b.opcode).join(", ")})`);
     // Place the scripts so they don't overlap in the editor (see lib/layout.ts).
-    if (opts.blocks) layoutScripts(opts.blocks.map);
+    const right = opts.blocks ? layoutScripts(opts.blocks.map) : 0;
+    // A note in the code area (a workspace comment), to the right of the scripts.
+    const comments = opts.note ? { [this.nid("note")]: { blockId: null, x: right + 60, y: 40, width: 300,
+      height: Math.max(120, 24 + 19 * Math.ceil(opts.note.length / 34) + 19 * (opts.note.match(/\n/g) ?? []).length), minimized: false, text: opts.note } } : {};
     return {
-      isStage: false, name, broadcasts: {}, blocks: opts.blocks?.map ?? {}, comments: {}, lists: {},
+      isStage: false, name, broadcasts: {}, blocks: opts.blocks?.map ?? {}, comments, lists: {},
       // Variables "for this sprite only": every clone gets its own copy.
       variables: Object.fromEntries(Object.entries(opts.blocks?.locals ?? {}).map(([n, id]) => [id, [n, 0]])),
       currentCostume: 0, costumes: opts.costumes, sounds: opts.sounds ?? [], volume: 100, layerOrder: opts.layer, visible: opts.visible ?? true,
@@ -61,7 +64,7 @@ export class Project {
   }
 
   // Assembles project.json and packs it with the costume files.
-  build(opts: { backdrop: any | any[]; sprites: any[]; stage?: Blocks; listValues?: Record<string, (number | string)[]>; shown?: string[]; shownLeft?: number; shownInRow?: boolean }): Buffer {
+  build(opts: { backdrop: any | any[]; sprites: any[]; stage?: Blocks; stageSounds?: any[]; stageNote?: string; listValues?: Record<string, (number | string)[]>; shown?: string[]; shownLeft?: number; shownInRow?: boolean }): Buffer {
     const shown = opts.shown ?? [];
     const left = opts.shownLeft ?? 3; // displays in the top left corner; the rest go top right
     shown.forEach(n => this.varId(n));
@@ -72,8 +75,8 @@ export class Project {
           variables: Object.fromEntries(Object.entries(this.vars).map(([n, id]) => [id, [n, 0]])),
           lists: Object.fromEntries(Object.entries(this.lists).map(([n, id]) => [id, [n, opts.listValues?.[n] ?? []]])),
           broadcasts: Object.fromEntries(Object.entries(this.bcasts).map(([n, id]) => [id, n])),
-          blocks: opts.stage ? this.sprite("Stage", { blocks: opts.stage, costumes: [], layer: 0 }).blocks : {},
-          comments: {}, currentCostume: 0, costumes: Array.isArray(opts.backdrop) ? opts.backdrop : [opts.backdrop], sounds: [], volume: 100,
+          ...(({ blocks, comments }) => ({ blocks, comments }))(this.sprite("Stage", { blocks: opts.stage, costumes: [], layer: 0, note: opts.stageNote })),
+          currentCostume: 0, costumes: Array.isArray(opts.backdrop) ? opts.backdrop : [opts.backdrop], sounds: opts.stageSounds ?? [], volume: 100,
           layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: "on", textToSpeechLanguage: null,
         },
         ...opts.sprites,

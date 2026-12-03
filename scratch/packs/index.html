@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter Packs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root { --bg: #f2f5fb; --surface: #fff; --fg: #1d2033; --muted: #59607a; --line: #dce2ef; --accent: #b42335; --accent-soft: #fde8ea;
+  --cool: #2c5aa0; --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif; --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #111524; --surface: #1a2033; --fg: #eaeefb; --muted: #a3abc6;
+  --line: #2c3450; --accent: #ff8a98; --accent-soft: #3a1d26; --cool: #9cc2ff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #111524; --surface: #1a2033; --fg: #eaeefb; --muted: #a3abc6; --line: #2c3450; --accent: #ff8a98;
+  --accent-soft: #3a1d26; --cool: #9cc2ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--body);
+  padding: 40px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 900px; margin: 0 auto; display: grid; gap: 56px; }
+main > * { min-width: 0; }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 2.9rem); } h2 { font-size: 1.8rem; } h3 { font-size: 1.2rem; } h4 { font-size: 1.1rem; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--cool); }
+.eyebrow { font: 700 0.78rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.intro { display: grid; gap: 12px; } .intro p { color: var(--muted); }
+.pack { display: grid; gap: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.pack > * { min-width: 0; }
+.shot { width: 100%; height: auto; border-radius: 10px; display: block; }
+.head { display: grid; gap: 8px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.btn { background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 9px; font-size: 0.95rem; }
+.btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+.ideas { display: grid; gap: 14px; }
+.idea { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.idea > * { min-width: 0; }
+.idea .n { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.9rem; margin-right: 4px; }
+.blocks-panel { background: var(--bg); border-radius: 8px; padding: 10px; overflow-x: auto; }
+.blocks-panel .label { font-weight: 700; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+.tag { font-size: 0.75rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 4px; }
+.tag.new { background: #dcfce7; color: #166534; } .tag.changed { background: #fef3c7; color: #92400e; }
+pre.blocks { margin: 0; }
+footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--line); padding-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <span class="eyebrow">Scratch starter packs · winter</span>
+    <h1>Starter Packs</h1>
+    <p>Ready-made sprites, sounds and a little code that already works. Open a pack in the Scratch editor (<b>File › Load from your computer</b>), click the green flag, and then add the ideas, one small script at a time. No tutorial needed: every sprite has a note in its code area that says what to try.</p>
+  </header>
+  <section class="pack" id="christmas-card">
+    <img class="shot" src="christmas-card/christmas-card.png" alt="Christmas Card starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 7+</span>
+      <h2>Christmas Card</h2>
+      <p>A snowy night with a Christmas tree, a star, a snowman, a present and a greeting. The snow already falls: bring the rest of the card to life!</p>
+      <div class="buttons"><a class="btn" href="christmas-card/christmas-card.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="christmas-card/christmas-card-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>Snow falls: the Snowflake sprite makes clones that drift down.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop, sound <i>music</i></li>
+        <li><b>Tree</b>: 3 costumes</li>
+        <li><b>Star</b>: 2 costumes, sound <i>chime</i></li>
+        <li><b>Snowman</b>: 2 costumes, sound <i>jingle</i></li>
+        <li><b>Present</b>: 4 costumes, sound <i>pop</i></li>
+        <li><b>Greeting</b>: 2 costumes</li>
+        <li><b>Snowflake</b>: 1 costume</li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Blinking lights</h4>
+        <p>The tree has three costumes with different lights on. Switch costumes forever and the lights blink.</p>
+        <div class="blocks-panel"><div class="label">Tree <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+forever
+  wait (0.4) seconds
+  next costume
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> A waving snowman</h4>
+        <p>Click the snowman: he waves and jingles, then puts his arm down again.</p>
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+switch costume to (wave v)
+start sound (jingle v)
+wait (0.8) seconds
+switch costume to (snowman v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> A twinkling star</h4>
+        <p>The star grows and shrinks forever, and sparkles when you click it.</p>
+        <div class="blocks-panel"><div class="label">Star <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+forever
+  repeat (10)
+    change size by (2)
+  end
+  repeat (10)
+    change size by (-2)
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Star <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+switch costume to (sparkle v)
+start sound (chime v)
+wait (0.5) seconds
+switch costume to (star v)</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> A jumping present</h4>
+        <p>Click the present: it jumps up and comes down in a new colour.</p>
+        <div class="blocks-panel"><div class="label">Present <span class="tag new">new</span></div><pre class="blocks">when this sprite clicked
+start sound (pop v)
+repeat (8)
+  change y by (6)
+end
+next costume
+repeat (8)
+  change y by (-6)
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">5</span> A growing greeting</h4>
+        <p>The greeting grows in from tiny, then changes to the other greeting every few seconds.</p>
+        <div class="blocks-panel"><div class="label">Greeting <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+set size to (10) %
+repeat (18)
+  change size by (5)
+end
+forever
+  wait (3) seconds
+  next costume
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">6</span> Music</h4>
+        <p>The Stage plays the bell tune forever.</p>
+        <div class="blocks-panel"><div class="label">Stage <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+forever
+  play sound (music v) until done
+end</pre></div>
+      </article>
+    </div>
+  </section>
+  <section class="pack" id="snowball-fight">
+    <img class="shot" src="snowball-fight/snowball-fight.png" alt="Snowball Fight starter pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Starter pack · ages 8+</span>
+      <h2>Snowball Fight</h2>
+      <p>Snowmen pop up behind three snow forts. You can already run along the bottom with the arrow keys: now make it a snowball fight!</p>
+      <div class="buttons"><a class="btn" href="snowball-fight/snowball-fight.sb3" download>Download the pack</a>
+        <a class="btn ghost" href="snowball-fight/snowball-fight-finished.sb3" download>Finished example</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The arrow keys move the player left and right.</li><li>Three snowmen pop up behind the forts and duck down again, at random times.</li></ul></div>
+      <div><h3>What's inside</h3><ul>
+        <li><b>Stage</b>: 1 backdrop, sound <i>win</i></li>
+        <li><b>Snowman</b>: 2 costumes, sounds <i>pop up</i>, <i>ouch</i></li>
+        <li><b>Forts</b>: 1 costume</li>
+        <li><b>Iceball</b>: 1 costume</li>
+        <li><b>Snowball</b>: 2 costumes, sounds <i>throw</i>, <i>splat</i></li>
+        <li><b>Player</b>: 2 costumes, sound <i>brr</i></li>
+      </ul></div>
+    </div>
+    <h3>Ideas to add</h3>
+    <p class="hint">Each idea is a few blocks, in order: an idea may build on the ones before it. Every sprite also has a note in its code area with its idea.</p>
+    <div class="ideas">
+      <article class="idea">
+        <h4><span class="n">1</span> Throw snowballs</h4>
+        <p>Space throws a snowball: the player makes a clone of the Snowball sprite, and the clone flies up from the player.</p>
+        <div class="blocks-panel"><div class="label">Player <span class="tag new">new</span></div><pre class="blocks">when [space v] key pressed
+switch costume to (throw v)
+create clone of (Snowball v)
+wait (0.2) seconds
+switch costume to (ready v)</pre></div>
+        <div class="blocks-panel"><div class="label">Snowball <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+hide</pre></div>
+        <div class="blocks-panel"><div class="label">Snowball <span class="tag new">new</span></div><pre class="blocks">when I start as a clone
+go to (Player v)
+switch costume to (ball v)
+show
+start sound (throw v)
+repeat until &lt;(y position) &gt; (170)&gt;
+  change y by (9)
+end
+delete this clone</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">2</span> Hits and a score</h4>
+        <p>A snowball that touches a snowman splats. If the snowman is up (above its fort) it's a hit: a point, and a surprised snowman.</p>
+        <div class="blocks-panel"><div class="label">Player <span class="tag changed">changed</span></div><pre class="blocks">when flag clicked
+go to x: (0) y: (-145)
+switch costume to (ready v)
+set [score v] to (0)
+forever
+  if &lt;key (right arrow v) pressed?&gt; then
+    change x by (6)
+  end
+  if &lt;key (left arrow v) pressed?&gt; then
+    change x by (-6)
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Snowball <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+go to (Player v)
+switch costume to (ball v)
+show
+start sound (throw v)
+repeat until &lt;(y position) &gt; (170)&gt;
+  change y by (9)
+  if &lt;touching (Snowman v)?&gt; then
+    switch costume to (splat v)
+    start sound (splat v)
+    wait (0.15) seconds
+    delete this clone
+  end
+end
+delete this clone</pre></div>
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag new">new</span></div><pre class="blocks">when I start as a clone
+forever
+  if &lt;&lt;touching (Snowball v)?&gt; and &lt;(y position) &gt; (0)&gt;&gt; then
+    switch costume to (hit v)
+    start sound (ouch v)
+    change [score v] by (1)
+    wait (0.5) seconds
+    switch costume to (snowman v)
+  end
+end</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">3</span> A countdown</h4>
+        <p>You have 30 seconds. When the time is up, the player says the score and the game stops.</p>
+        <div class="blocks-panel"><div class="label">Player <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+set [time v] to (30)
+repeat (30)
+  wait (1) seconds
+  change [time v] by (-1)
+end
+say (join [Time's up! Score: ] (score)) for (2) seconds
+stop [all v]</pre></div>
+      </article>
+      <article class="idea">
+        <h4><span class="n">4</span> Snowmen throw back</h4>
+        <p>A snowman that is up sometimes throws an ice ball down. If it hits you, you lose a point.</p>
+        <div class="blocks-panel"><div class="label">Snowman <span class="tag changed">changed</span></div><pre class="blocks">when I start as a clone
+forever
+  wait (pick random (2) to (5)) seconds
+  if &lt;(y position) &gt; (0)&gt; then
+    set [throw x v] to (x position)
+    create clone of (Iceball v)
+  end
+end</pre></div>
+        <div class="blocks-panel"><div class="label">Iceball <span class="tag new">new</span></div><pre class="blocks">when flag clicked
+hide</pre></div>
+        <div class="blocks-panel"><div class="label">Iceball <span class="tag new">new</span></div><pre class="blocks">when I start as a clone
+go to x: (throw x) y: (20)
+show
+repeat until &lt;(y position) &lt; (-170)&gt;
+  change y by (-6)
+  if &lt;touching (Player v)?&gt; then
+    start sound (brr v)
+    change [score v] by (-1)
+    delete this clone
+  end
+end
+delete this clone</pre></div>
+      </article>
+    </div>
+  </section>
+  <footer>The artwork and sounds are original, made in code. Every idea is tested: the "finished example" has them all.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>
+<script>
+  scratchblocks.renderMatching("pre.blocks", { style: "scratch3", languages: ["en"], scale: 0.75 });
+</script>
+</body>
+</html>

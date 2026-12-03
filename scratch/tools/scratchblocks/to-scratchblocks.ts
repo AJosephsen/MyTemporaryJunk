@@ -115,6 +115,8 @@ export function scripts(blocks: Record<string, Block | any[]>): string[] {
       case "looks_switchbackdropto": return [`switch backdrop to ${value(b, "BACKDROP")}`];
       case "motion_gotoxy": return [`go to x: ${value(b, "X")} y: ${value(b, "Y")}`];
       case "motion_glidesecstoxy": return [`glide ${value(b, "SECS")} secs to x: ${value(b, "X")} y: ${value(b, "Y")}`];
+      case "sound_play": return [`start sound ${value(b, "SOUND_MENU")}`];
+      case "sound_playuntildone": return [`play sound ${value(b, "SOUND_MENU")} until done`];
       case "motion_pointindirection": return [`point in direction ${value(b, "DIRECTION")}`];
       case "motion_turnright": return [`turn right ${value(b, "DEGREES")} degrees`];
       case "motion_turnleft": return [`turn left ${value(b, "DEGREES")} degrees`];

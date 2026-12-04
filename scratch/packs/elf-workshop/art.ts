@@ -34,9 +34,10 @@ function workshop(wall: [string, string], plank: string) {
 }
 
 // ---------------------------------------------------------------- elves
-function elf(o: { pose: "stand" | "wave" | "hammer" | "cheer"; tunic: [string, string]; hat: string; skin: string }) {
-  const armL = o.pose === "cheer" ? [22, 50, 8, 22] : [22, 52, 12, 76];
-  const armR = o.pose === "stand" ? [68, 52, 78, 76] : o.pose === "wave" ? [68, 50, 86, 26] : o.pose === "hammer" ? [68, 50, 84, 30] : [68, 50, 82, 22];
+export function elf(o: { pose: "stand" | "wave" | "hammer" | "cheer" | "sleep" | "shock"; tunic: [string, string]; hat: string; skin: string }) {
+  const up = o.pose === "cheer" || o.pose === "shock";
+  const armL = up ? [22, 50, 8, 22] : [22, 52, 12, 76];
+  const armR = o.pose === "stand" || o.pose === "sleep" ? [68, 52, 78, 76] : o.pose === "wave" ? [68, 50, 86, 26] : o.pose === "hammer" ? [68, 50, 84, 30] : [68, 50, 82, 22];
   const arm = ([x0, y0, x1, y1]: number[]) => `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1}" stroke="${o.tunic[1]}" stroke-width="7.5" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="5" fill="${o.skin}" ${ol(1.8)}/>`;
   const happy = o.pose === "cheer" || o.pose === "wave";
   return svg(100, 132, defs(grad("tu", o.tunic), grad("ht", [o.hat, INK])) + shadow(45, 124, 26, 5) +
@@ -50,8 +51,13 @@ function elf(o: { pose: "stand" | "wave" | "hammer" | "cheer"; tunic: [string, s
     `<path d="M32 46 l13 10 l13 -10" fill="#ffffff" ${ol(2)}/>` + arm(armR) +
     // Head, ears, face, hat with a bell.
     `<path d="M24 28 L10 20 L24 36z M66 28 L80 20 L66 36z" fill="${o.skin}" ${ol(2)}/><circle cx="45" cy="30" r="20" fill="${o.skin}" ${ol()}/>` +
-    `<circle cx="38" cy="30" r="2.6" fill="${INK}"/><circle cx="52" cy="30" r="2.6" fill="${INK}"/><circle cx="33" cy="36" r="3.5" fill="#ff9a8a" opacity="0.6"/><circle cx="57" cy="36" r="3.5" fill="#ff9a8a" opacity="0.6"/>` +
-    (happy ? `<path d="M38 38 Q45 47 52 38z" fill="#7a2a2a" ${ol(1.8)}/>` : `<path d="M39 39 q6 4 12 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`) +
+    (o.pose === "sleep" ? `<path d="M34 30 q4 3 8 0 M48 30 q4 3 8 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`
+      : o.pose === "shock" ? `<circle cx="38" cy="29" r="4.4" fill="#fff" ${ol(1.6)}/><circle cx="52" cy="29" r="4.4" fill="#fff" ${ol(1.6)}/><circle cx="38" cy="29" r="1.8" fill="${INK}"/><circle cx="52" cy="29" r="1.8" fill="${INK}"/>`
+      : `<circle cx="38" cy="30" r="2.6" fill="${INK}"/><circle cx="52" cy="30" r="2.6" fill="${INK}"/>`) +
+    `<circle cx="33" cy="36" r="3.5" fill="#ff9a8a" opacity="0.6"/><circle cx="57" cy="36" r="3.5" fill="#ff9a8a" opacity="0.6"/>` +
+    (o.pose === "shock" ? `<ellipse cx="45" cy="41" rx="4" ry="5" fill="#7a2a2a" ${ol(1.8)}/>`
+      : o.pose === "sleep" ? `<ellipse cx="45" cy="40" rx="2.6" ry="2" fill="#7a2a2a"/><text x="70" y="12" font-family="Sans Serif" font-size="12" font-weight="bold" fill="#ffffff">z</text><text x="80" y="4" font-family="Sans Serif" font-size="9" font-weight="bold" fill="#ffffff" opacity="0.8">z</text>`
+      : happy ? `<path d="M38 38 Q45 47 52 38z" fill="#7a2a2a" ${ol(1.8)}/>` : `<path d="M39 39 q6 4 12 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`) +
     `<path d="M24 22 Q30 2 52 4 Q76 2 88 22 Q72 14 62 20 Q46 12 24 22z" fill="url(#ht)" ${ol()}/><rect x="22" y="17" width="46" height="8" rx="4" fill="#ffffff" ${ol(2)}/><circle cx="88" cy="24" r="5" fill="#ffd23f" ${ol(2)}/>`);
 }
 const POSES = ["stand", "wave", "hammer", "cheer"] as const;

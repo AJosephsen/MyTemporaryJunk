@@ -8,6 +8,7 @@ import type { Pack, ScenePack, SheetItem } from "./pack.ts";
 import { winterVillage } from "./winter-village/pack.ts";
 import { elfWorkshop } from "./elf-workshop/pack.ts";
 import { sleighRide } from "./sleigh-ride/pack.ts";
+import { giftHeist } from "./gift-heist/pack.ts";
 import { christmasCard } from "./christmas-card/pack.ts";
 import { snowballFight } from "./snowball-fight/pack.ts";
 import { findIt } from "./find-it/pack.ts";
@@ -21,7 +22,7 @@ const head = (s: string) => s.split("\n").slice(0, s.startsWith("define ") ? 1 :
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const here = (f: string) => new URL(f, import.meta.url);
 
-export const SCENE_PACKS: ScenePack[] = [winterVillage, elfWorkshop, sleighRide];
+export const SCENE_PACKS: ScenePack[] = [winterVillage, elfWorkshop, sleighRide, giftHeist];
 
 // A sheet of everything in a scene pack: each sprite's costumes in a row, on a dark blue panel (snow is white).
 function sheetSvg(items: SheetItem[]): string {

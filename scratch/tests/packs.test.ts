@@ -335,3 +335,15 @@ test("sleigh ride scene pack: the reindeer gallop, the sleigh bobs and the cloud
   await t.place("Cloud C", -299, -84); await t.frames(3);
   t.expect((await target(t, "Cloud C")).x > 250, "and comes round again");
 });
+
+test("gift heist scene pack: Grumble tiptoes back and forth and the dog breathes", async t => {
+  await t.load(pack("gift-heist")); await t.greenFlag(); await t.frames(3);
+  const x0 = (await target(t, "Grumble")).x, walk = new Set<string>(), dog = new Set<string>();
+  for (let f = 0; f < 70; f++) { await t.frames(1); walk.add((await target(t, "Grumble")).costume); dog.add((await target(t, "Dog")).costume); }
+  t.expect(walk.size === 2 && [...walk].every(c => c.startsWith("sneak")), `tiptoes: ${[...walk]}`);
+  t.expect((await target(t, "Grumble")).x > x0 + 30, "moves right");
+  t.expect(dog.size === 2, `the dog breathes: ${[...dog]}`);
+  await t.screenshot(pic("gift-heist"));
+  await t.place("Grumble", 192, -126); await t.frames(12);
+  t.expect((await target(t, "Grumble")).x < 192, "and turns round at the side");
+});

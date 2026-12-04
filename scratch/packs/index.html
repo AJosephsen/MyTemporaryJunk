@@ -27,6 +27,7 @@ a { color: var(--cool); }
 .pack { display: grid; gap: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
 .pack > * { min-width: 0; }
 .shot { width: 100%; height: auto; border-radius: 10px; display: block; }
+.sheet { width: 100%; height: auto; display: block; border-radius: 12px; }
 .head { display: grid; gap: 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .btn { background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 9px; font-size: 0.95rem; }
@@ -34,6 +35,8 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; font-size: 0.92rem; text-decoration: none; font-weight: 700; }
 .chip { font: 700 0.72rem var(--body); padding: 2px 8px; border-radius: 99px; vertical-align: middle; margin-left: 4px; color: #fff; }
 .chip.event { background: #d99e00; } .chip.loop { background: #c88330; } .chip.condition { background: #3c8f5a; } .chip.looks { background: #7d5bd6; }
 .concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
@@ -60,6 +63,21 @@ footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--li
     <h1>Starter Packs</h1>
     <p>Ready-made sprites, sounds and a little code that already works. Open a pack in the Scratch editor (<b>File › Load from your computer</b>), click the green flag, and then add the ideas, one small script at a time. No tutorial needed: every sprite has a note in its code area that says what to try.</p>
   </header>
+  <nav class="jump" aria-label="All packs">
+    <a href="#magic-present">Magic Present</a>
+    <a href="#dancing-penguin">Dancing Penguin</a>
+    <a href="#gingerbread-oven">Gingerbread Oven</a>
+    <a href="#light-the-tree">Light the Tree</a>
+    <a href="#snowflake-catcher">Snowflake Catcher</a>
+    <a href="#dress-the-snowman">Dress the Snowman</a>
+    <a href="#christmas-card">Christmas Card</a>
+    <a href="#snowball-fight">Snowball Fight</a>
+    <a href="#find-it">Find It!</a>
+    <a href="#memory">Memory</a>
+    <a href="#winter-village">Winter Village</a>
+    <a href="#elf-workshop">Elf Workshop</a>
+    <a href="#sleigh-ride">Sleigh Ride</a>
+  </nav>
   <section class="concepts" aria-label="What the ideas teach">
     <div><b><span class="chip event">Event</span></b>"When something happens, do this": when the flag is clicked, when this sprite is clicked, when a key is pressed, when I receive a message.</div>
     <div><b><span class="chip loop">Loop</span></b>Do something again and again: <i>repeat 10</i> does it ten times, <i>forever</i> never stops.</div>
@@ -1034,6 +1052,56 @@ if &lt;(state) = [up]&gt; then
 end</pre></div>
       </article>
     </div>
+  </section>
+  <header class="intro" id="scenes">
+    <span class="eyebrow">Scene packs</span>
+    <h2>Scene packs: artwork to play with</h2>
+    <p>Mostly pictures: a ready-made scene with lots of sprites and costumes, and just a script or two so it feels alive. Move things, switch costumes, add your own code, tell a story. Every sprite has a note with something to try.</p>
+  </header>
+  <section class="pack" id="winter-village">
+    <img class="shot" src="winter-village/winter-village.png" alt="Winter Village scene pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Scene pack · ages 7+ · 16 sprites · 39 pictures</span>
+      <h2>Winter Village</h2>
+      <p>A snowy village at night, ready to play with: houses with glowing windows, a clock tower, pines, a town tree, a deer, a robin and more. Move things around, switch costumes, and bring it to life.</p>
+      <div class="buttons"><a class="btn" href="winter-village/winter-village.sb3" download>Download the pack</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>Snow falls (the Snow sprite).</li><li>The town tree's lights blink.</li></ul></div>
+      <div><h3>Things to try</h3><ul><li>Switch the Stage to the dusk backdrop, or change it when a key is pressed.</li><li>Give each house another costume: every House sprite can be a red cottage, a blue cottage, a tall house or a bakery.</li><li>Make the robin fly: flap (two costumes) and glide from the bench to a rooftop.</li><li>Let the deer walk across the village and stop to graze.</li><li>Make chimney smoke: clones of the Smoke sprite that rise, grow and fade.</li><li>Switch the lamp on when it's clicked, and off again.</li><li>Make the snowman wave and say hello when the mouse touches him.</li><li>Ring the clock tower's bell every few seconds (it has a 'bell' sound).</li><li>Tell a story: who lives in the bakery, and where is the deer going?</li></ul></div>
+    </div>
+    <h3>Everything in the pack</h3>
+    <img class="sheet" src="winter-village/winter-village-sheet.svg" alt="All the backdrops and costumes in Winter Village" width="648" height="1994" loading="lazy">
+  </section>
+  <section class="pack" id="elf-workshop">
+    <img class="shot" src="elf-workshop/elf-workshop.png" alt="Elf Workshop scene pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Scene pack · ages 7+ · 13 sprites · 48 pictures</span>
+      <h2>Elf Workshop</h2>
+      <p>A cosy workshop the night before Christmas: two elves with four poses each, a workbench, eight toys, gifts, a sack, a crackling fire, a cuckoo clock and a sleeping cat.</p>
+      <div class="buttons"><a class="btn" href="elf-workshop/elf-workshop.sb3" download>Download the pack</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The fire flickers (three costumes).</li><li>The cat breathes in its sleep.</li></ul></div>
+      <div><h3>Things to try</h3><ul><li>Make an elf hammer: switch between the 'stand' and 'hammer' costumes in a loop, with the 'tap' sound.</li><li>Change the toy on the bench when it's clicked: each Toy sprite has 8 costumes.</li><li>Let an elf walk to the sack with a gift (glide), and fill the sack (switch to 'full sack').</li><li>Make the cuckoo pop out every few seconds, with its 'cuckoo' sound.</li><li>Wake the cat: when it's clicked, it says 'Meow!' and the elves cheer.</li><li>Paint a toy: change its colour effect when the paintbrush touches it.</li><li>Add sparkles: clones of the Sparkle sprite that pop up around a finished toy.</li><li>Switch to the green workshop backdrop for a second room.</li><li>Make a toy factory game: drag toys into gifts, count them, beat the clock.</li></ul></div>
+    </div>
+    <h3>Everything in the pack</h3>
+    <img class="sheet" src="elf-workshop/elf-workshop-sheet.svg" alt="All the backdrops and costumes in Elf Workshop" width="648" height="1960" loading="lazy">
+  </section>
+  <section class="pack" id="sleigh-ride">
+    <img class="shot" src="sleigh-ride/sleigh-ride.png" alt="Sleigh Ride scene pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Scene pack · ages 7+ · 13 sprites · 37 pictures</span>
+      <h2>Sleigh Ride</h2>
+      <p>A sleigh ride through the night: a sleigh, galloping reindeer (one with a glowing red nose), drifting clouds, a moon, an aurora sky, a rooftop skyline, snowy rooftops with chimneys, an owl, and gifts on parachutes.</p>
+      <div class="buttons"><a class="btn" href="sleigh-ride/sleigh-ride.sb3" download>Download the pack</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul><li>The reindeer gallop (three costumes each).</li><li>The sleigh bobs gently up and down.</li><li>The clouds drift past and come round again.</li></ul></div>
+      <div><h3>Things to try</h3><ul><li>Steer the sleigh: move it up and down with the arrow keys (the reindeer can follow it).</li><li>Drop gifts: when space is pressed, a clone of the Gift sprite falls from the sleigh. Use the 'parachute gift' costume!</li><li>Score a point when a gift touches a rooftop's chimney.</li><li>Make the rooftops slide past underneath, like the clouds do.</li><li>Switch the Stage to the rooftops backdrop.</li><li>Make the stars twinkle (two costumes) and send a shooting star across the sky now and then.</li><li>Let the owl fly past: flap (two costumes) and glide across.</li><li>Change the moon to a crescent, or make it rise slowly.</li><li>Play the sleigh bells when the sleigh moves (it has a 'bells' sound).</li></ul></div>
+    </div>
+    <h3>Everything in the pack</h3>
+    <img class="sheet" src="sleigh-ride/sleigh-ride-sheet.svg" alt="All the backdrops and costumes in Sleigh Ride" width="648" height="1690" loading="lazy">
   </section>
   <footer>The artwork and sounds are original, made in code. Every idea is tested: the "finished example" has them all.</footer>
 </main>

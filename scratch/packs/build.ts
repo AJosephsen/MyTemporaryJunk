@@ -4,7 +4,10 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { projectJson } from "../lib/tutorial.ts";
 import { projectScripts } from "../tools/scratchblocks/to-scratchblocks.ts";
-import type { Pack } from "./pack.ts";
+import type { Pack, ScenePack, SheetItem } from "./pack.ts";
+import { winterVillage } from "./winter-village/pack.ts";
+import { elfWorkshop } from "./elf-workshop/pack.ts";
+import { sleighRide } from "./sleigh-ride/pack.ts";
 import { christmasCard } from "./christmas-card/pack.ts";
 import { snowballFight } from "./snowball-fight/pack.ts";
 import { findIt } from "./find-it/pack.ts";
@@ -18,7 +21,63 @@ const head = (s: string) => s.split("\n").slice(0, s.startsWith("define ") ? 1 :
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const here = (f: string) => new URL(f, import.meta.url);
 
+export const SCENE_PACKS: ScenePack[] = [winterVillage, elfWorkshop, sleighRide];
+
+// A sheet of everything in a scene pack: each sprite's costumes in a row, on a dark blue panel (snow is white).
+function sheetSvg(items: SheetItem[]): string {
+  const cell = 104, perRow = 6, W = perRow * cell + 24;
+  const bySprite = new Map<string, SheetItem[]>();
+  for (const it of items) bySprite.set(it.sprite, [...(bySprite.get(it.sprite) ?? []), it]);
+  // Sprites with the same set of costumes (Toy A and Toy B) share a row.
+  const groups = new Map<string, SheetItem[]>(), seen = new Map<string, string>();
+  for (const [sprite, list] of bySprite) {
+    const key = list.map(i => i.svg).sort().join("|"), first = seen.get(key);
+    if (first) { const l = groups.get(first)!; groups.delete(first); groups.set(`${first}, ${sprite}`, l); seen.set(key, `${first}, ${sprite}`); }
+    else { groups.set(sprite, list); seen.set(key, sprite); }
+  }
+  let y = 12; const out: string[] = [];
+  for (const [sprite, list] of groups) {
+    out.push(`<text x="14" y="${y + 16}" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#ffffff">${esc(sprite)}</text>`);
+    y += 24;
+    list.forEach((it, i) => {
+      const x = 12 + (i % perRow) * cell, yy = y + Math.floor(i / perRow) * (cell + 14);
+      out.push(`<rect x="${x + 2}" y="${yy}" width="${cell - 4}" height="${cell - 4}" rx="10" fill="#ffffff" opacity="0.08"/>` +
+        `<image x="${x + 8}" y="${yy + 6}" width="${cell - 16}" height="${cell - 16}" href="data:image/svg+xml;base64,${Buffer.from(it.svg).toString("base64")}"/>` +
+        `<text x="${x + cell / 2}" y="${yy + cell + 8}" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#cfdcff">${esc(it.name)}</text>`);
+    });
+    y += Math.ceil(list.length / perRow) * (cell + 14) + 10;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y + 6}" viewBox="0 0 ${W} ${y + 6}">` +
+    `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a5e"/><stop offset="1" stop-color="#34508f"/></linearGradient></defs>` +
+    `<rect width="${W}" height="${y + 6}" rx="14" fill="url(#bg)"/>${out.join("")}</svg>`;
+}
+
 const sections: string[] = [];
+const sceneSections: string[] = [];
+for (const pack of SCENE_PACKS) {
+  mkdirSync(here(`${pack.name}/`), { recursive: true });
+  const { sb3, sheet } = pack.build();
+  writeFileSync(here(`${pack.name}/${pack.name}.sb3`), sb3);
+  const sheetFile = sheetSvg(sheet), [, sw, sh] = sheetFile.match(/width="(\d+)" height="(\d+)"/)!;
+  writeFileSync(here(`${pack.name}/${pack.name}-sheet.svg`), sheetFile);
+  const sprites = new Set(sheet.map(i => i.sprite)).size - 1;
+  console.log(`${pack.name}.sb3: ${sb3.length} bytes; ${sprites} sprites, ${sheet.length} pictures`);
+  sceneSections.push(`  <section class="pack" id="${pack.name}">
+    <img class="shot" src="${pack.name}/${pack.name}.png" alt="${esc(pack.title)} scene pack" width="480" height="360" loading="lazy">
+    <div class="head">
+      <span class="eyebrow">Scene pack · ages ${esc(pack.age)} · ${sprites} sprites · ${sheet.length} pictures</span>
+      <h2>${esc(pack.title)}</h2>
+      <p>${esc(pack.about)}</p>
+      <div class="buttons"><a class="btn" href="${pack.name}/${pack.name}.sb3" download>Download the pack</a></div>
+    </div>
+    <div class="cols">
+      <div><h3>Already works</h3><ul>${pack.works.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
+      <div><h3>Things to try</h3><ul>${pack.tries.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
+    </div>
+    <h3>Everything in the pack</h3>
+    <img class="sheet" src="${pack.name}/${pack.name}-sheet.svg" alt="All the backdrops and costumes in ${esc(pack.title)}" width="${sw}" height="${sh}" loading="lazy">
+  </section>`);
+}
 for (const pack of PACKS) {
   mkdirSync(here(`${pack.name}/`), { recursive: true });
   const base = pack.build([]), finished = pack.build(pack.ideas.map(i => i.id));
@@ -114,6 +173,7 @@ a { color: var(--cool); }
 .pack { display: grid; gap: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
 .pack > * { min-width: 0; }
 .shot { width: 100%; height: auto; border-radius: 10px; display: block; }
+.sheet { width: 100%; height: auto; display: block; border-radius: 12px; }
 .head { display: grid; gap: 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .btn { background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 9px; font-size: 0.95rem; }
@@ -121,6 +181,8 @@ a { color: var(--cool); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .cols ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; }
 .hint { color: var(--muted); font-size: 0.95rem; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; font-size: 0.92rem; text-decoration: none; font-weight: 700; }
 .chip { font: 700 0.72rem var(--body); padding: 2px 8px; border-radius: 99px; vertical-align: middle; margin-left: 4px; color: #fff; }
 .chip.event { background: #d99e00; } .chip.loop { background: #c88330; } .chip.condition { background: #3c8f5a; } .chip.looks { background: #7d5bd6; }
 .concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
@@ -147,6 +209,9 @@ footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--li
     <h1>Starter Packs</h1>
     <p>Ready-made sprites, sounds and a little code that already works. Open a pack in the Scratch editor (<b>File › Load from your computer</b>), click the green flag, and then add the ideas, one small script at a time. No tutorial needed: every sprite has a note in its code area that says what to try.</p>
   </header>
+  <nav class="jump" aria-label="All packs">
+    ${[...PACKS, ...SCENE_PACKS].map(p => `<a href="#${p.name}">${esc(p.title)}</a>`).join("\n    ")}
+  </nav>
   <section class="concepts" aria-label="What the ideas teach">
     <div><b><span class="chip event">Event</span></b>"When something happens, do this": when the flag is clicked, when this sprite is clicked, when a key is pressed, when I receive a message.</div>
     <div><b><span class="chip loop">Loop</span></b>Do something again and again: <i>repeat 10</i> does it ten times, <i>forever</i> never stops.</div>
@@ -154,6 +219,12 @@ footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--li
     <div><b><span class="chip looks">Looks</span></b>How a sprite looks and talks: costumes, <i>say</i>, size, colour, show and hide.</div>
   </section>
 ${sections.join("\n")}
+  <header class="intro" id="scenes">
+    <span class="eyebrow">Scene packs</span>
+    <h2>Scene packs: artwork to play with</h2>
+    <p>Mostly pictures: a ready-made scene with lots of sprites and costumes, and just a script or two so it feels alive. Move things, switch costumes, add your own code, tell a story. Every sprite has a note with something to try.</p>
+  </header>
+${sceneSections.join("\n")}
   <footer>The artwork and sounds are original, made in code. Every idea is tested: the "finished example" has them all.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>

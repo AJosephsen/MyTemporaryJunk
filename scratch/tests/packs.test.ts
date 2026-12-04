@@ -304,3 +304,34 @@ test("dress the snowman pack, finished: keys change the clothes, a crown, compli
   for (let f = 0; f < 30; f++) { await t.frames(1); hats.add((await target(t, "Hat")).costume); }
   t.expect(hats.size >= 3, `shuffles: ${[...hats]}`);
 });
+
+// ---------------------------------------------------------------- the scene packs
+test("winter village scene pack: the scene is laid out, snow falls and the town tree blinks", async t => {
+  await t.load(pack("winter-village")); await t.greenFlag(); await t.frames(90);
+  t.expect((await clones(t, "Snow")).length > 10, "snow falls");
+  const seen = new Set<string>();
+  for (let f = 0; f < 50; f++) { await t.frames(1); seen.add((await target(t, "Town Tree")).costume); }
+  t.expect(seen.size === 2, `the town tree blinks: ${[...seen]}`);
+  await t.screenshot(pic("winter-village"));
+});
+
+test("elf workshop scene pack: the fire flickers and the cat breathes", async t => {
+  await t.load(pack("elf-workshop")); await t.greenFlag(); await t.frames(5);
+  const fire = new Set<string>(), cat = new Set<string>();
+  for (let f = 0; f < 80; f++) { await t.frames(1); fire.add((await target(t, "Fireplace")).costume); cat.add((await target(t, "Cat")).costume); }
+  t.expect(fire.size === 3 && cat.size === 2, `fire ${[...fire]}, cat ${[...cat]}`);
+  await t.screenshot(pic("elf-workshop"));
+});
+
+test("sleigh ride scene pack: the reindeer gallop, the sleigh bobs and the clouds drift round", async t => {
+  await t.load(pack("sleigh-ride")); await t.greenFlag(); await t.frames(3);
+  const c0 = await target(t, "Cloud C"), s0 = await target(t, "Sleigh");
+  const gallop = new Set<string>(), ys = new Set<number>();
+  for (let f = 0; f < 30; f++) { await t.frames(1); gallop.add((await target(t, "Lead Reindeer")).costume); ys.add(Math.round((await target(t, "Sleigh")).y * 2) / 2); }
+  t.expect(gallop.size === 3, `gallops: ${[...gallop]}`);
+  t.expect(ys.size > 5 && Math.abs((await target(t, "Sleigh")).x - s0.x) < 1, `bobs: ${[...ys].length} heights`);
+  t.expect((await target(t, "Cloud C")).x < c0.x - 30, "the cloud drifts left");
+  await t.screenshot(pic("sleigh-ride"));
+  await t.place("Cloud C", -299, -84); await t.frames(3);
+  t.expect((await target(t, "Cloud C")).x > 250, "and comes round again");
+});

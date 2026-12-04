@@ -115,7 +115,7 @@ const packNames = readdirSync(join(ROOT, "packs")).filter(n => statSync(join(ROO
   let n = 0;
   for (const name of packNames) {
     mkdirSync(join(dst, name), { recursive: true });
-    for (const f of readdirSync(join(src, name)).filter(f => /\.(sb3|png)$/.test(f))) { copyFileSync(join(src, name, f), join(dst, name, f)); n++; }
+    for (const f of readdirSync(join(src, name)).filter(f => /\.(sb3|png|svg)$/.test(f))) { copyFileSync(join(src, name, f), join(dst, name, f)); n++; }
   }
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   await page.goto("file://" + join(src, "index.html"));

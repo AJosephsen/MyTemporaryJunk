@@ -12,3 +12,21 @@ export type Pack = {
   targets: string[];
   build: (ideas: string[]) => Buffer;
 };
+
+/** A scene pack: mostly artwork. A ready-made scene with lots of sprites and costumes, a script or two so it feels
+ *  alive, and a list of things to try (plain words, no blocks). The page shows a sheet of everything in it. */
+export type ScenePack = {
+  name: string; title: string; age: string; about: string;
+  works: string[];
+  /** Things to try, as short sentences. */
+  tries: string[];
+  build: () => { sb3: Buffer; sheet: SheetItem[] };
+};
+export type SheetItem = { sprite: string; name: string; svg: string };
+
+/** Every costume of a built project's backdrops and sprites, for the sheet on the page. */
+export function sheetOf(P: { assets: Record<string, string | Buffer> }, backdrops: any[], sprites: any[]): SheetItem[] {
+  const svgOf = (c: any) => String(P.assets[c.md5ext]);
+  return [...backdrops.map(c => ({ sprite: "Backdrops", name: c.name, svg: svgOf(c) })),
+    ...sprites.flatMap(s => s.costumes.map((c: any) => ({ sprite: s.name, name: c.name, svg: svgOf(c) })))];
+}

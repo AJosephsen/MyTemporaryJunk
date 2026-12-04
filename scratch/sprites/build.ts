@@ -3,6 +3,8 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { Project, Blocks, dsl, sprite3 } from "../lib/sb3.ts";
 import { ICONS, iconSvg, iconCostumes } from "./christmas-icons.ts";
+import { MONSTER_SOUNDS, monsterSound } from "./monster-sounds.ts";
+import { heistArt } from "../packs/gift-heist/art.ts";
 import { art } from "../games/boom-lab/art.ts";
 import { effects, FX_X, FX_Y, SOUNDS } from "./effects.ts";
 import { wav } from "../lib/sound.ts";
@@ -60,6 +62,13 @@ mkdirSync(new URL("assets/", import.meta.url), { recursive: true });
       return `<svg x="${x + 14}" y="${y + 6}" width="64" height="64" viewBox="0 0 64 64">${body}</svg>` +
         `<text x="${x + cell / 2}" y="${y + 90}" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#59607a">${i + 1} ${name}</text>`; }).join("") + `</svg>`;
   writeFileSync(new URL("assets/christmas-icons.svg", import.meta.url), sheet);
+  // Grumble: the monster from the Gift Heist pack, with his 7 costumes and the 14 monster sounds.
+  const R = new Project();
+  const grumble = R.sprite("Grumble", { costumes: heistArt(R).grumble, sounds: MONSTER_SOUNDS.map(([, n]) => monsterSound(R, n)), layer: 1, x: 0, y: -60,
+    note: "I'm Grumble, a grumpy (but secretly nice) monster. I have 7 costumes: sneak 1, sneak 2, grab, rub hands, caught, sorry and happy, " +
+      "and 14 sounds: farts, burps, a growl, a roar, a snicker, munching, a squelch, a sneeze, a snore, an eek, a tummy rumble and a whimper.\n\n" +
+      "Try: when I'm clicked, start sound (pick random 1 to 14)." });
+  writeFileSync(new URL("assets/grumble.sprite3", import.meta.url), sprite3(R, grumble));
   console.log("assets/christmas-icons.sprite3, assets/christmas-icons.svg");
 }
 
@@ -131,6 +140,9 @@ pre.blocks { margin: 0; }
 audio { width: 100%; height: 36px; }
 .btn { display: inline-block; justify-self: start; background: var(--accent); color: var(--surface); text-decoration: none; font-weight: 700;
   padding: 8px 14px; border-radius: 8px; font-size: 0.95rem; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.sound { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.sound span { color: var(--muted); font-size: 0.92rem; }
 .note { background: var(--accent-soft); border-radius: 8px; padding: 12px 16px; max-width: 66ch; }
 footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--line); padding-top: 24px; }
 </style>
@@ -183,6 +195,16 @@ ${textCards}
     <p>One sprite full of pictures, with no code: use them for your own games. <b>Christmas Icons</b> has 40 Christmas and winter icons, all the same size, with their centre in the middle. Switch to one by name (<code>switch costume to (bell)</code>) or by number (<code>pick random 1 to 40</code>). The Find It! and Memory starter packs are made with it.</p>
     <img src="assets/christmas-icons.svg" alt="The 40 Christmas icons with their names and numbers" width="736" height="530" style="width:100%;height:auto;background:#fff;border-radius:12px;border:1px solid var(--line)">
     <a class="btn" href="assets/christmas-icons.sprite3" download>Download christmas-icons.sprite3</a>
+  </section>
+
+  <section class="stack">
+    <h2>Monster sounds</h2>
+    <p><b>Grumble</b> is a grumpy purple monster with 7 costumes (sneaking, grabbing, caught, sorry, happy ...) and 14 silly monster sounds. Upload him and he's ready to sneak, burp and snore in your own project. The sounds were made with ElevenLabs sound effects.</p>
+    <div class="sounds">
+${MONSTER_SOUNDS.map(([f, n, about]) => `      <div class="sound"><b>${esc(n)}</b><span>${esc(about)}</span><audio controls preload="none" src="assets/monster-sounds/${f}.wav" aria-label="${esc(n)}"></audio></div>`).join("\n")}
+    </div>
+    <p class="note">Try: <code>when this sprite clicked</code> → <code>start sound (pick random 1 to 14)</code>. A number in the sound menu picks a sound by its place in the list.</p>
+    <a class="btn" href="assets/grumble.sprite3" download>Download grumble.sprite3</a>
   </section>
 
   <section class="stack">

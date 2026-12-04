@@ -100,3 +100,12 @@ test("fx sprites: a text sprite spells fx text letter by letter, centred on fx x
   await t.frames(60);
   t.expect((await clones(t, "FX Float Text")).length === 0, "all gone");
 });
+
+test("grumble sprite: uploading it gives a monster with 7 costumes and 14 sounds", async t => {
+  await t.load("tutorials/boom-lab/starter.sb3");
+  const buf = await t.page(async () => (await fetch("/project/sprites/assets/grumble.sprite3")).status);
+  t.expect(buf === 200, `served: ${buf}`);
+  await upload(t, "sprites/assets/grumble.sprite3");
+  const g = await t.page(w => { const s = w.vm.runtime.getSpriteTargetByName("Grumble"); return { costumes: s.getCostumes().length, sounds: s.sprite.sounds.map((x: any) => x.name) }; });
+  t.expect(g.costumes === 7 && g.sounds.length === 14 && g.sounds.includes("big burp") && g.sounds.includes("squeaky fart"), JSON.stringify(g));
+});

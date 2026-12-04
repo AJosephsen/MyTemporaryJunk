@@ -343,6 +343,9 @@ test("gift heist scene pack: Grumble tiptoes back and forth and the dog breathes
   t.expect(walk.size === 2 && [...walk].every(c => c.startsWith("sneak")), `tiptoes: ${[...walk]}`);
   t.expect((await target(t, "Grumble")).x > x0 + 30, "moves right");
   t.expect(dog.size === 2, `the dog breathes: ${[...dog]}`);
+  // The monster sounds (made with ElevenLabs) are loaded, each a real length.
+  const sounds = await t.page(w => w.vm.runtime.getSpriteTargetByName("Grumble").sprite.sounds.map((s: any) => [s.name, s.sampleCount / s.rate]));
+  t.expect(sounds.length === 10 && sounds.every(([, secs]: any) => secs > 0.1 && secs < 3), `Grumble's sounds: ${JSON.stringify(sounds)}`);
   await t.screenshot(pic("gift-heist"));
   await t.place("Grumble", 192, -126); await t.frames(12);
   t.expect((await target(t, "Grumble")).x < 192, "and turns round at the side");

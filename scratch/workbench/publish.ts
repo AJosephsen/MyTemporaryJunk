@@ -94,9 +94,9 @@ for (const name of TUTORIALS) {
 // ---------------------------------------------------------------- the sprite library (sprites/): its page and files
 {
   const src = join(ROOT, "sprites"), dst = join(OUT, "sprites");
-  for (const dir of ["", "effects", "effects/sounds", "assets"]) mkdirSync(join(dst, dir), { recursive: true });
+  for (const dir of ["", "effects", "effects/sounds", "assets", "assets/monster-sounds"]) mkdirSync(join(dst, dir), { recursive: true });
   const copy = (dir: string, re: RegExp) => readdirSync(join(src, dir)).filter(f => re.test(f)).map(f => copyFileSync(join(src, dir, f), join(dst, dir, f)));
-  const n = copy("", /\.sb3$/).length + copy("effects", /\.(sprite3|png)$/).length + copy("effects/sounds", /\.wav$/).length + copy("assets", /\.(sprite3|svg)$/).length;
+  const n = copy("", /\.sb3$/).length + copy("effects", /\.(sprite3|png)$/).length + copy("effects/sounds", /\.wav$/).length + copy("assets", /\.(sprite3|svg)$/).length + copy("assets/monster-sounds", /\.wav$/).length;
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   await page.goto("file://" + join(src, "index.html"));
   await page.waitForFunction(() => Array.from(document.querySelectorAll("pre.blocks")).every(p => p.querySelector("svg")), null, { timeout: 30000 });

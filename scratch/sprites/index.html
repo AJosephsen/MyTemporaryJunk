@@ -47,6 +47,9 @@ pre.blocks { margin: 0; }
 audio { width: 100%; height: 36px; }
 .btn { display: inline-block; justify-self: start; background: var(--accent); color: var(--surface); text-decoration: none; font-weight: 700;
   padding: 8px 14px; border-radius: 8px; font-size: 0.95rem; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.sound { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.sound span { color: var(--muted); font-size: 0.92rem; }
 .note { background: var(--accent-soft); border-radius: 8px; padding: 12px 16px; max-width: 66ch; }
 footer { color: var(--muted); font-size: 0.92rem; border-top: 2px solid var(--line); padding-top: 24px; }
 </style>
@@ -237,6 +240,29 @@ create clone of [FX Float Text v]</pre></div>
     <p>One sprite full of pictures, with no code: use them for your own games. <b>Christmas Icons</b> has 40 Christmas and winter icons, all the same size, with their centre in the middle. Switch to one by name (<code>switch costume to (bell)</code>) or by number (<code>pick random 1 to 40</code>). The Find It! and Memory starter packs are made with it.</p>
     <img src="assets/christmas-icons.svg" alt="The 40 Christmas icons with their names and numbers" width="736" height="530" style="width:100%;height:auto;background:#fff;border-radius:12px;border:1px solid var(--line)">
     <a class="btn" href="assets/christmas-icons.sprite3" download>Download christmas-icons.sprite3</a>
+  </section>
+
+  <section class="stack">
+    <h2>Monster sounds</h2>
+    <p><b>Grumble</b> is a grumpy purple monster with 7 costumes (sneaking, grabbing, caught, sorry, happy ...) and 14 silly monster sounds. Upload him and he's ready to sneak, burp and snore in your own project. The sounds were made with ElevenLabs sound effects.</p>
+    <div class="sounds">
+      <div class="sound"><b>squeaky fart</b><span>A short, squeaky fart</span><audio controls preload="none" src="assets/monster-sounds/squeaky-fart.wav" aria-label="squeaky fart"></audio></div>
+      <div class="sound"><b>rumbly fart</b><span>A long, low, wobbly fart</span><audio controls preload="none" src="assets/monster-sounds/rumbly-fart.wav" aria-label="rumbly fart"></audio></div>
+      <div class="sound"><b>big burp</b><span>A big, deep monster burp</span><audio controls preload="none" src="assets/monster-sounds/big-burp.wav" aria-label="big burp"></audio></div>
+      <div class="sound"><b>hiccup</b><span>A tiny hiccup and burp</span><audio controls preload="none" src="assets/monster-sounds/hiccup-burp.wav" aria-label="hiccup"></audio></div>
+      <div class="sound"><b>growl</b><span>A grumpy (not scary) growl</span><audio controls preload="none" src="assets/monster-sounds/growl.wav" aria-label="growl"></audio></div>
+      <div class="sound"><b>roar</b><span>A big, silly roar</span><audio controls preload="none" src="assets/monster-sounds/roar.wav" aria-label="roar"></audio></div>
+      <div class="sound"><b>snicker</b><span>A sneaky 'heh heh heh'</span><audio controls preload="none" src="assets/monster-sounds/snicker.wav" aria-label="snicker"></audio></div>
+      <div class="sound"><b>munch</b><span>Noisy munching and a gulp</span><audio controls preload="none" src="assets/monster-sounds/munch.wav" aria-label="munch"></audio></div>
+      <div class="sound"><b>squelch</b><span>A slimy splat</span><audio controls preload="none" src="assets/monster-sounds/squelch.wav" aria-label="squelch"></audio></div>
+      <div class="sound"><b>sneeze</b><span>A huge 'aah-aah-CHOO'</span><audio controls preload="none" src="assets/monster-sounds/sneeze.wav" aria-label="sneeze"></audio></div>
+      <div class="sound"><b>snore</b><span>A rumbling snore and a whistle</span><audio controls preload="none" src="assets/monster-sounds/snore.wav" aria-label="snore"></audio></div>
+      <div class="sound"><b>eek</b><span>A startled little 'eek!'</span><audio controls preload="none" src="assets/monster-sounds/eek.wav" aria-label="eek"></audio></div>
+      <div class="sound"><b>tummy rumble</b><span>A hungry tummy gurgling</span><audio controls preload="none" src="assets/monster-sounds/tummy-rumble.wav" aria-label="tummy rumble"></audio></div>
+      <div class="sound"><b>whimper</b><span>A sad, sorry 'awww'</span><audio controls preload="none" src="assets/monster-sounds/whimper.wav" aria-label="whimper"></audio></div>
+    </div>
+    <p class="note">Try: <code>when this sprite clicked</code> → <code>start sound (pick random 1 to 14)</code>. A number in the sound menu picks a sound by its place in the list.</p>
+    <a class="btn" href="assets/grumble.sprite3" download>Download grumble.sprite3</a>
   </section>
 
   <section class="stack">

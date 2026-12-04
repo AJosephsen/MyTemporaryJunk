@@ -8,6 +8,7 @@ Scratch editor with **Upload Sprite**. The page `index.html` shows them all, wit
 | `effects.ts` | The effect sprites: artwork (from Boom Lab), sounds (made by `lib/sound.ts`) and scripts |
 | `text-effects.ts` | The floating text sprites: a letter font (Scratch's Marker font with an outline) and three styles |
 | `cartoon-art.ts` | Pencil-style artwork for the cartoon smoke and explosion |
+| `monster-sounds.ts` | The 14 monster sounds (made with ElevenLabs sound effects; WAV files in `assets/monster-sounds/`) |
 | `build.ts` | Writes `effects/*.sprite3`, `effects/sounds/*.wav`, `effects-demo.sb3` and `index.html` |
 | `effects/` | The sprite files; the pictures (`*.png`) come from `tests/fx-sprites.test.ts` |
 

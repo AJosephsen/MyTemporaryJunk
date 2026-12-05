@@ -57,8 +57,9 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   await gate.close();
 
   // 2. Same random numbers every run, and restore the last save.
+  // A restore stores a new seed in sessionStorage, so a retried lair is not an exact replay.
   await ctx.addInitScript((seed: number) => {
-    let s = seed >>> 0;
+    let s = (+(sessionStorage.__seed ?? seed)) >>> 0;
     Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }, cfg.game.seed);
   if (existsSync(opts.savePath)) {
@@ -107,7 +108,10 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   };
   const snapshot = () => page.evaluate(() => { (document as any).onvisibilitychange?.(); return localStorage.jotun13k as string; });
   const restore = async (save: string) => {
-    await page.evaluate((v) => { (document as any).onvisibilitychange = null; window.onbeforeunload = null; localStorage.jotun13k = v; sessionStorage.__loaded = 1; }, save);
+    await page.evaluate((v) => {
+      (document as any).onvisibilitychange = null; window.onbeforeunload = null; localStorage.jotun13k = v; sessionStorage.__loaded = 1;
+      sessionStorage.__seed = String(((+(sessionStorage.__seed ?? 0)) + 0x9e3779b9) >>> 0);
+    }, save);
     await page.reload({ waitUntil: 'load' });
     await step(1500);
   };

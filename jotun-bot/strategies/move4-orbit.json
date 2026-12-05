@@ -1,0 +1,11 @@
+{
+  "note": "Movement valued 4x, circle around shooters",
+  "model": {
+    "bias": {
+      "Movement": 4
+    }
+  },
+  "tactics": {
+    "orbit": 0.8
+  }
+}

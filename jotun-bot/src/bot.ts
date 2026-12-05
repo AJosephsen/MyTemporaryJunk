@@ -195,6 +195,7 @@ export class Bot {
   private dodgeSide: { x: number; y: number; tick: number } | null = null;
   private tick = 0;
   private strafeDir = 1;
+  private orbitDir = 1;
   /**
    * Movement planner: try the 8 directions and standing still, look `planSec` ahead (bullets fly straight at their
    * speed after their wait, monsters are taken where they are), and take the move that stays clear of everything
@@ -205,6 +206,15 @@ export class Bot {
     const margin = (t.dodgeMargin ?? 0.2) * (1 + (t.lowHpCaution ?? 1) * (1 - s.hp / s.maxHp));
     const g = Math.hypot(gx, gy), D = Math.SQRT1_2;
     const dirs: [number, number][] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [D, D], [D, -D], [-D, D], [-D, -D]];
+    // Orbit: aimed bullets miss a hero that keeps moving across the line of fire, so while a shooter is alive
+    // reward moving sideways to the nearest one (one rotation direction, flipped at a wall) and punish standing still.
+    const shooter = s.monsters.filter((m) => m.shoots).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0];
+    let tx = 0, ty = 0;
+    if (shooter && t.orbit) {
+      const d = Math.hypot(shooter.dx, shooter.dy) || 1;
+      tx = (-shooter.dy / d) * this.orbitDir; ty = (shooter.dx / d) * this.orbitDir;
+      if (this.room(s, tx, ty) < 1.2) { this.orbitDir = -this.orbitDir; tx = -tx; ty = -ty; }
+    }
     let best: [number, number] = [0, 0], bestScore = -Infinity;
     for (const [ux, uy] of dirs) {
       let clear = Infinity, hitAt = Infinity;
@@ -221,7 +231,8 @@ export class Bot {
         if (c < 0 && hitAt === Infinity) hitAt = tt;
       }
       const toward = g > 1e-6 ? ((ux * gx + uy * gy) / g) * Math.min(1, g / 0.3) : (ux || uy ? -0.2 : 0);
-      const score = (hitAt < Infinity ? -100 + 50 * hitAt : 4 * Math.min(clear, 0.5)) + toward - (room < 0.8 ? 5 : 0);
+      const orbit = shooter && t.orbit ? t.orbit * (ux || uy ? ux * tx + uy * ty : -1) : 0;
+      const score = (hitAt < Infinity ? -100 + 50 * hitAt : 4 * Math.min(clear, 0.5)) + toward + orbit - (room < 0.8 ? 5 : 0);
       if (score > bestScore) { bestScore = score; best = [ux, uy]; }
     }
     return this.arrows(best[0], best[1], 0.1);

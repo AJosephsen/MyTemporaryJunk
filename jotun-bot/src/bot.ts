@@ -364,6 +364,8 @@ export class Bot {
     // Seconds of game time: walking in (incl. zoom), fighting, walking out (incl. zoom).
     const phases = [t1 - before.time, after.time - t1, end.time - after.time].map((x) => +x.toFixed(1));
     if (!r.died) this.rates.set(p.i, (after.gold - before.gold) / Math.max(1, end.time - before.time));
+    // Calibrate fight seconds per (lair level / damage) for the shop's time-saved estimate (running average).
+    if (done && p.level) { const k = phases[1] * this.dps(before.levels) / p.level; this.secPerLevel = this.secPerLevel ? 0.6 * this.secPerLevel + 0.4 * k : k; }
     // One line per lair visit in lairs.jsonl: what was fought, how long it took, with which upgrades, for how much gold.
     const count = new Map<string, number>();
     for (const m of inside.monsters) count.set(`${m.name} L${m.level}`, (count.get(`${m.name} L${m.level}`) || 0) + 1);
@@ -412,6 +414,18 @@ export class Bot {
 
   // ---------- shopping ----------
   /** Estimated gold per minute (relative units) with the given stat levels; see `model` in config.json. */
+  private secPerLevel = 0;
+  /** Damage per second relative to no upgrades: Strength x Fury x Length^lengthExp. */
+  dps(lv: number[]) {
+    const A = this.cfg.stats as [string, number, number][], e = (i: number) => (A[i][1] + A[i][2] * lv[i]) / A[i][1];
+    return e(0) * e(4) * e(3) ** this.cfg.model.lengthExp;
+  }
+  /** Estimated fight seconds for the lairs still to clear in the current realm (the time a shop trip can save). */
+  fightLeft(s: State, lv: number[]) {
+    const realm = ORDER.find((r) => !s.realms[r].cleared);
+    const k = this.secPerLevel || this.cfg.model.fightSec;
+    return s.places.filter((p) => p.realm === realm && !p.temple && !p.cleared && p.level).reduce((a, p) => a + k * p.level! / this.dps(lv), 0);
+  }
   goldPerMin(s: State, lv: number[]) {
     const m = this.cfg.model, A = this.cfg.stats as [string, number, number][];
     const eff = (i: number) => A[i][1] + A[i][2] * lv[i], base = (i: number) => A[i][1];
@@ -454,6 +468,17 @@ export class Bot {
       if (!opts.length) break;
       const o = opts[0]; gold -= o.cost; lv[o.p.stat!]++; buys.set(o.p.i, (buys.get(o.p.i) || 0) + 1);
     }
+    // Held gold earns nothing, so buying now beats buying later unless the trip costs more than it saves.
+    // upgrades.tripSec: a temple visit is worth it when the fights left in this realm get at least that many seconds shorter.
+    if (u.tripSec != null && !force) {
+      const left = this.fightLeft(s, s.levels);
+      for (const [i, n] of [...buys]) {
+        if (need.has(i)) continue;
+        const only = s.levels.slice(); only[s.places[i].stat!] += n;
+        if (left - this.fightLeft(s, only) < u.tripSec) buys.delete(i);
+      }
+      if (!buys.size) return false;
+    } else {
     // Worth the trip only if the estimated gold per minute rises by at least `minGain` (0.2 = 20 %).
     const gain = this.goldPerMin(s, lv) / this.goldPerMin(s, s.levels) - 1;
     if (!force && !need.size && gain < (u.minGain ?? 0.2)) return false;
@@ -462,6 +487,7 @@ export class Bot {
       if (need.has(i)) continue;
       const only = s.levels.slice(); only[s.places[i].stat!] += n;
       if (n < (force ? 1 : u.minPerTemple ?? 1) || (!force && this.goldPerMin(s, only) / this.goldPerMin(s, s.levels) - 1 < (u.minTempleGain ?? 0))) buys.delete(i);
+    }
     }
     for (const [i, n] of buys) {
       const p = s.places[i];

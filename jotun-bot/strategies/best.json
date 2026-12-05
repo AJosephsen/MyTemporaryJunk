@@ -126,13 +126,14 @@
       }
     },
     "8": {
-      "from": "v-group",
+      "from": "r8-hard",
       "tactics": {
         "groupAim": 1,
         "reroll": {
           "tries": 3,
           "factor": 1
-        }
+        },
+        "lairOrder": "hard"
       },
       "upgrades": {
         "focus": 1,

@@ -1,6 +1,17 @@
 {
   "note": "Settings chosen over the stored per-realm bests (from repeated runs): merged into strategies/best.json by npm run best",
   "byRealm": {
-    "9": { "tactics": { "lairOrder": "hard" }, "why": "realm 9 median 235 s hardest first vs ~287 s easiest first (3 vs 8 runs)" }
+    "9": {
+      "tactics": {
+        "lairOrder": "hard"
+      },
+      "why": "realm 9 median 235 s hardest first vs ~287 s easiest first (3 vs 8 runs)"
+    },
+    "8": {
+      "tactics": {
+        "lairOrder": "hard"
+      },
+      "why": "realm 8 median 232 s hardest first vs 268 s map order (3 vs 7 runs)"
+    }
   }
 }

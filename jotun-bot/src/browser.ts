@@ -39,7 +39,7 @@ export interface Game {
   close(): Promise<void>;
 }
 
-export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string }): Promise<Game> {
+export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string; video?: { dir: string; fps: number } }): Promise<Game> {
   const browser = await chromium.launch({ headless: !opts.headed });
   const ctx = await browser.newContext({ viewport: cfg.game.viewport });
 
@@ -96,7 +96,21 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   const page = await ctx.newPage();
   await page.clock.install();
   await page.goto(gameUrl, { waitUntil: 'load' });
-  const step = (ms: number) => page.clock.runFor(ms);
+  // opts.video {dir, fps}: one JPEG per 1/fps of game time (game time, not real time: the game runs in lockstep).
+  const video = opts.video as { dir: string; fps: number } | undefined;
+  let gameMs = 0, nextFrame = 0, frame = 0;
+  if (video) mkdirSync(video.dir, { recursive: true });
+  const step = async (ms: number) => {
+    if (!video) return page.clock.runFor(ms);
+    while (ms > 0) {
+      const d = Math.max(1, Math.min(ms, nextFrame - gameMs));
+      await page.clock.runFor(d); gameMs += d; ms -= d;
+      if (gameMs >= nextFrame) {
+        await page.screenshot({ path: `${video.dir}/${String(frame++).padStart(6, '0')}.jpg`, type: 'jpeg', quality: 75 });
+        nextFrame += 1000 / video.fps;
+      }
+    }
+  };
   await step(1500);
   // Screenshot that also works in fast mode: draw a few frames, capture, stop drawing again.
   const shot = async (path: string) => {

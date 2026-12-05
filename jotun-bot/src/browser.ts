@@ -37,9 +37,11 @@ export interface Game {
   /** Reload the game from a save string (the page's clock stays under our control). */
   restore(save: string): Promise<void>;
   close(): Promise<void>;
+  /** With opts.audio: the sounds played so far (game time) and their samples. */
+  sounds(): Promise<{ sounds: any[]; samples: number[][] }>;
 }
 
-export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string; video?: { dir: string; fps: number } }): Promise<Game> {
+export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string; video?: { dir: string; fps: number }; audio?: boolean }): Promise<Game> {
   const browser = await chromium.launch({ headless: !opts.headed });
   const ctx = await browser.newContext({ viewport: cfg.game.viewport });
 
@@ -74,6 +76,42 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
       readFileSync(opts.savePath, 'utf8'));
   }
 
+  // opts.audio: a stand-in AudioContext whose clock is the page's (bot-controlled) clock. Nothing is played: every
+  // sound is logged with its game time (J.time) and mixed into a WAV afterwards (src/audio.ts).
+  // Kept in this process, not the page: a restore reloads the page.
+  const sounds: any[] = [], samples: number[][] = [], sampleIds = new Map<string, number>();
+  if (opts.audio) {
+    await ctx.addInitScript(() => {
+      const w = window as any, keys = new Map<Float32Array, string>(); w.__sounds = []; w.__newSamples = [];
+      const now = () => performance.now() / 1000;
+      class Param { value = 1; }
+      class Node { gain = new Param(); pan = 0; next: any = null; connect(n: any) { this.next = n; return n; } }
+      class Source extends Node {
+        buffer: any = null; playbackRate = new Param();
+        start(when?: number) {
+          const data: Float32Array = this.buffer.data; let id = keys.get(data);
+          if (id === undefined) {   // a sample's key: its length and a few values (the same sound after a reload)
+            id = [data.length, data[99], data[data.length >> 1], data[data.length - 7]].join(':'); keys.set(data, id);
+            w.__newSamples.push([id, Array.from(data)]);
+          }
+          const panner = this.next, gain = panner?.next ?? panner, g = w.__jotun?.t?.() ?? 0;
+          const delay = when && when > now() ? when - now() : 0;
+          w.__sounds.push({ t: g + delay, key: id, rate: this.playbackRate.value, gain: gain?.gain?.value ?? 1, pan: panner?.pan ?? 0, master: w.__master?.gain.value ?? 1 });
+        }
+      }
+      class Ctx {
+        state = 'running'; destination = new Node();
+        get currentTime() { return now(); }
+        resume() { return Promise.resolve(); }
+        createGain() { const n = new Node(); if (!w.__master) w.__master = n; return n; }
+        createBuffer(_c: number, len: number) { const data = new Float32Array(len); return { data, getChannelData: () => data }; }
+        createBufferSource() { return new Source(); }
+      }
+      class Panner extends Node { constructor(_c: any, o: any) { super(); this.pan = o?.pan ?? 0; } }
+      w.AudioContext = Ctx; w.webkitAudioContext = Ctx; w.StereoPannerNode = Panner;
+    });
+  }
+
   // Fast mode: skip all drawing. The bot reads game state, not pixels, so nothing is lost but screenshots.
   if (opts.fast) {
     await ctx.addInitScript(() => {
@@ -100,6 +138,15 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   });
 
   const page = await ctx.newPage();
+  // Collect the page's sound log (every 2 s of stepping, and before a reload).
+  const pull = async () => {
+    if (!opts.audio) return;
+    const r = await page.evaluate(() => { const w = window as any; return { s: w.__sounds?.splice(0) ?? [], m: w.__newSamples?.splice(0) ?? [] }; }).catch(() => null);
+    if (!r) return;
+    for (const [key, data] of r.m) if (!sampleIds.has(key)) { sampleIds.set(key, samples.length); samples.push(data); }
+    sounds.push(...r.s);
+  };
+  let sincePull = 0;
   await page.clock.install();
   await page.goto(gameUrl, { waitUntil: 'load' });
   // opts.video {dir, fps}: one frame per 1/fps of the game's own clock (J.time), named by game time
@@ -108,6 +155,7 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   let nextT = -1;
   if (video) mkdirSync(video.dir, { recursive: true });
   const step = async (ms: number) => {
+    if ((sincePull += ms) >= 2000) { sincePull = 0; await pull(); }
     if (!video) return page.clock.runFor(ms);
     const chunk = 1000 / video.fps / 2;
     while (ms > 0) {
@@ -131,6 +179,7 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   };
   const snapshot = () => page.evaluate(() => { (document as any).onvisibilitychange?.(); return localStorage.jotun13k as string; });
   const restore = async (save: string) => {
+    await pull();
     await page.evaluate(([v, seed]) => {
       (document as any).onvisibilitychange = null; window.onbeforeunload = null; localStorage.jotun13k = v; sessionStorage.__loaded = 1;
       sessionStorage.__seed = String(((+(sessionStorage.__seed ?? seed)) + 0x9e3779b9) >>> 0);
@@ -138,7 +187,8 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     await page.reload({ waitUntil: 'load' });
     await step(1500);
   };
-  return { browser, page, step, shot, snapshot, restore, close: () => browser.close() };
+  return { browser, page, step, shot, snapshot, restore, close: () => browser.close(),
+    sounds: async () => (await pull(), { sounds: sounds.map(({ key, ...e }) => ({ ...e, id: sampleIds.get(key) ?? -1 })), samples }) };
 }
 
 export async function saveGame(page: Page, path: string): Promise<string> {

@@ -3,7 +3,8 @@
 import { readdirSync, mkdirSync, rmSync, linkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-export function makeVideo(dirs: string[], out: string, fps: number) {
+/** audio(startSec, endSec): a WAV of that stretch of game time, added as the sound track. */
+export function makeVideo(dirs: string[], out: string, fps: number, audio?: (start: number, end: number) => string) {
   const pick = new Map<number, string>();
   dirs.forEach((d, i) => {
     let files = readdirSync(d).filter((f) => f.endsWith('.jpg')).map((f) => +f.slice(0, -4)).sort((a, b) => a - b);
@@ -19,7 +20,9 @@ export function makeVideo(dirs: string[], out: string, fps: number) {
     last = pick.get(k) ?? last;
     linkSync(last, `${tmp}/${String(n++).padStart(6, '0')}.jpg`);
   }
+  const wav = audio?.(keys[0] / fps, (keys[0] + n) / fps);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${tmp}/%06d.jpg`,
+    ...(wav ? ['-i', wav, '-c:a', 'aac', '-b:a', '160k', '-shortest'] : []),
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', out]);
   rmSync(tmp, { recursive: true, force: true });
   return n;

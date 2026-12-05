@@ -20,7 +20,7 @@ npm run check                         # type check
 | `src/browser.ts` | Opens the itch.io page, finds the game build, fixes the seed, restores saves, adds a read-only state hook |
 | `src/bot.ts` | Fight tactic, navigation, shopping and the play loop |
 | `src/cli.ts` | Command line |
-| `state/` (ignored) | `log.jsonl` (one line per lair, purchase and realm), `save.json` (latest), `saves/realmN.json` (snapshot when realm N was cleared; `--save-as NAME` adds one at the end of a run), `last.png` |
+| `state/` (ignored) | `log.jsonl` (one line per lair, purchase and realm), `save.json` (latest), `saves/realmN.json` (snapshot when realm N was cleared; `--save-as NAME` adds one at the end of a run), `last.png`, `lairs.jsonl` (per lair visit: monsters, seconds walking in / fighting / walking out, upgrade levels, gold), `shots/` (one screenshot per lair, `game.shotAtMs` into the fight) |
 
 ## How it plays
 
@@ -30,13 +30,13 @@ npm run check                         # type check
   low health, `lowHpCaution`) and slides up and down while a bullet is in flight (`strafe`) and sidesteps bullets heading its way (`bulletLookahead`, `bulletMargin`).
 - Shopping buys the level that raises estimated gold per minute the most per gold spent (`model` in `config.json`),
   and waits until enough levels can be bought at once (`upgrades.minGain`, `minPerTemple`).
-- After a death it grinds: replays the cleared lair with the best measured gold per minute until a worthwhile
+- A single death is retried at once. After a second death in the same lair it grinds: replays the cleared lair with the best measured gold per minute until a worthwhile
   purchase is affordable, then shops and tries again.
 
 ## Speed
 
 `--fast` turns canvas drawing into no-ops and gives the per-pixel terrain painter a 1x1 buffer. The game logic is
-unchanged; only screenshots are lost.
+unchanged. Drawing is switched back on for a moment when the bot takes a fight screenshot.
 
 ## Limits
 

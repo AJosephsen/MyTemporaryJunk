@@ -114,17 +114,22 @@ export class Bot {
   /** Fight until the lair is empty and the gold is picked up, or the hero dies. */
   async fight(): Promise<{ died: boolean; ms: number }> {
     const t = this.cfg.tactics, every = this.cfg.game.decideEveryMs;
-    let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>();
+    let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>(), shot = false;
     for (; ms < t.lairTimeoutMs; ms += every) {
       const s = await this.state();
-      if (s.mode !== MODE.lair) {
+      if (s.mode !== MODE.lair || s.hp <= 0) {
+        // Dead (the lair is left after a death animation) or walked out. Log the last moment before it happened.
         await this.keys(new Set());
-        if (prev) this.log(prev && prev.hp > 0 ? 'walked-out' : 'death', { hp: Math.round(prev.hp), maxHp: prev.maxHp, held: [...lastKeys],
+        if (s.hp <= 0) await this.waitFor((x) => x.mode !== MODE.lair, 5000);
+        if (prev) this.log(s.hp > 0 ? 'walked-out' : 'death', { hp: Math.round(prev.hp), maxHp: prev.maxHp, held: [...lastKeys],
           near: prev.monsters.filter((m) => Math.hypot(m.dx, m.dy) < 2.5).map((m) => `${m.name} L${m.level} s${m.size.toFixed(1)} @${m.dx.toFixed(2)},${m.dy.toFixed(2)}`),
           bullets: prev.bullets.map((b) => `@${b.dx.toFixed(2)},${b.dy.toFixed(2)} v${b.vx.toFixed(2)},${b.vy.toFixed(2)} s${b.size.toFixed(1)}`) });
         return { died: true, ms };
       }
       prev = s;
+      if (!shot && ms >= (this.cfg.game.shotAtMs ?? 3000) && s.monsters.length && this.shotPath) {
+        shot = true; await this.game.shot(this.shotPath);
+      }
       const L = s.eff[3];
       // One hit per swing when any hit circle (centres lo..hi ahead, radius 0.3*size+0.15*L) overlaps the monster,
       // so stand near the far edge of that reach: safely outside touch range (0.3*(size+1)).
@@ -144,15 +149,25 @@ export class Bot {
           if (Math.abs(m.dy + this.strafeDir * band) < t.deadZone * 1.5 || this.room(s, 0, -this.strafeDir) < 1) this.strafeDir = -this.strafeDir;
           my = m.dy + this.strafeDir * band;
         }
+        // Margin grows as health drops: aggressive when healthy, careful when hurt.
         const margin = 1 + (t.lowHpCaution ?? 1) * (1 - s.hp / s.maxHp);
-        // Dodge anything that is about to touch us and is not on the sword.
+        // Danger: anything about to touch us. A monster on the sword may come a little closer, never into touch range.
+        // Dodging then replaces the attack move, and we face the nearest threat so we keep hitting it while backing off.
+        let ax = 0, ay = 0, near: Monster | null = null;
         for (const o of s.monsters) {
-          const d = Math.hypot(o.dx, o.dy), touch = 0.3 * (o.size + 1) + t.dodgeMargin;
-          // margin grows as health drops: aggressive when healthy, careful when hurt
-          const onSword = o.dx * side > lo - 0.3 * o.size && Math.abs(o.dy) < 0.3 * o.size + 0.15 * L && s.dir === side;
-          if (d < touch * margin && !onSword) { mx -= (o.dx / (d || 0.01)) * 2; my -= (o.dy / (d || 0.01)) * 2; }
+          const d = Math.hypot(o.dx, o.dy), contact = 0.3 * (o.size + 1);
+          const onSword = o.dx * s.dir > lo - 0.3 * o.size && Math.abs(o.dy) < 0.3 * o.size + 0.15 * L;
+          if (d < (contact + t.dodgeMargin) * margin && !(onSword && d > contact + 0.1)) {
+            ax -= o.dx / (d || 0.01); ay -= o.dy / (d || 0.01);
+            if (!near || d < Math.hypot(near.dx, near.dy)) near = o;
+          }
         }
-        [mx, my] = this.dodgeBullets(s, mx, my);
+        if (near) {
+          mx = ax * 3; my = ay * 3;
+          const face = near.dx >= 0 ? 1 : -1;
+          if (face !== s.dir && ms - lastTurn > 150) { await this.tap('Space'); lastTurn = ms; }
+        }
+        [mx, my] = this.dodgeBullets(s, mx, my, near ? [ax * 3, ay * 3] : null);
         want = this.arrows(mx, my, t.deadZone);
       } else if (s.dying) {
         want = new Set(); // bags appear when the death animation ends
@@ -175,7 +190,8 @@ export class Bot {
   private dodgeSide: { x: number; y: number; tick: number } | null = null;
   private tick = 0;
   private strafeDir = 1;
-  dodgeBullets(s: State, mx: number, my: number): [number, number] {
+  /** `away`: escape vector from a monster about to touch us; the sidestep is then added to it, on its side. */
+  dodgeBullets(s: State, mx: number, my: number, away: [number, number] | null = null): [number, number] {
     const t = this.cfg.tactics, ahead = t.bulletLookahead ?? 4;
     this.tick++;
     for (const b of s.bullets) {
@@ -192,10 +208,11 @@ export class Bot {
       if (c && this.tick - c.tick < 8) { if (sx * c.x + sy * c.y < 0) { sx = -sx; sy = -sy; } }
       else if (miss > 0.1) { if (sx * px + sy * py < 0) { sx = -sx; sy = -sy; } }
       else if (this.room(s, sx, sy) < this.room(s, -sx, -sy)) { sx = -sx; sy = -sy; }
+      if (away && sx * away[0] + sy * away[1] < 0) { sx = -sx; sy = -sy; }
       if (this.room(s, sx, sy) < 0.7) { sx = -sx; sy = -sy; } // no room that way: the edge exits the lair
       this.dodgeSide = { x: sx, y: sy, tick: this.tick };
       const k = 4 * (1 - miss / hit) + 1;
-      mx = sx * k; my = sy * k;                           // dodging wins over attacking
+      mx = sx * k + (away ? away[0] : 0); my = sy * k + (away ? away[1] : 0); // dodging wins over attacking
     }
     return this.keepIn(s, mx, my);
   }
@@ -215,10 +232,15 @@ export class Bot {
 
   /** Gold per second of game time (entry to exit) measured for each lair the hero survived. */
   private rates = new Map<number, number>();
+  private deaths = new Map<number, number>();
+  private shotPath = '';
+  private lairCount = 0;
   async clearLair(p: Place) {
     const before = await this.state();
+    const realm = ORDER.indexOf(p.realm) + 1, n = ++this.lairCount;
+    this.shotPath = `${this.dir}/shots/${String(n).padStart(3, '0')}-realm${realm}-level${p.level}.png`;
     await this.enter(p);
-    const t1 = (await this.state()).time;
+    const inside = await this.state(), t1 = inside.time;
     const r = await this.fight();
     const after = await this.state();
     await this.leave();
@@ -226,6 +248,17 @@ export class Bot {
     // Seconds of game time: walking in (incl. zoom), fighting, walking out (incl. zoom).
     const phases = [t1 - before.time, after.time - t1, end.time - after.time].map((x) => +x.toFixed(1));
     if (!r.died) this.rates.set(p.i, (after.gold - before.gold) / Math.max(1, end.time - before.time));
+    // One line per lair visit in lairs.jsonl: what was fought, how long it took, with which upgrades, for how much gold.
+    const count = new Map<string, number>();
+    for (const m of inside.monsters) count.set(`${m.name} L${m.level}`, (count.get(`${m.name} L${m.level}`) || 0) + 1);
+    appendFileSync(`${this.dir}/lairs.jsonl`, JSON.stringify({
+      n, realm, lairLevel: p.level, died: r.died, cleared: end.places[p.i].cleared,
+      start: +before.time.toFixed(1), seconds: { walkIn: phases[0], fight: phases[1], walkOut: phases[2], total: +(end.time - before.time).toFixed(1) },
+      monsters: Object.fromEntries(count), monsterCount: inside.monsters.length, monsterHp: Math.round(inside.monsters.reduce((a, m) => a + m.maxHp, 0)),
+      upgrades: Object.fromEntries(before.stats.map((name, i) => [name, before.levels[i]])),
+      goldBefore: Math.round(before.gold), goldWon: Math.round(after.gold - before.gold),
+      hpLeft: Math.round(after.hp), shot: r.died ? null : this.shotPath.slice(this.dir.length + 1),
+    }) + '\n');
     this.log('lair', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, cleared: end.places[p.i].cleared, died: r.died, fightSec: +(r.ms / 1000).toFixed(1),
       gold: after.gold - before.gold, time: clock(after.time), goldPerMin: Math.round(((after.gold - before.gold) / Math.max(1, end.time - before.time)) * 60), phases });
     return done;
@@ -279,7 +312,11 @@ export class Bot {
     // Worth the trip only if the estimated gold per minute rises by at least `minGain` (0.2 = 20 %).
     const gain = this.goldPerMin(s, lv) / this.goldPerMin(s, s.levels) - 1;
     if (!force && gain < (u.minGain ?? 0.2)) return false;
-    for (const [i, n] of [...buys]) if (n < (force ? 1 : u.minPerTemple ?? 1)) buys.delete(i);
+    // Each temple visit must pay for its own trip: at least `minTempleGain` from that temple's levels alone.
+    for (const [i, n] of [...buys]) {
+      const only = s.levels.slice(); only[s.places[i].stat!] += n;
+      if (n < (force ? 1 : u.minPerTemple ?? 1) || (!force && this.goldPerMin(s, only) / this.goldPerMin(s, s.levels) - 1 < (u.minTempleGain ?? 0))) buys.delete(i);
+    }
     for (const [i, n] of buys) {
       const p = s.places[i];
       await this.goRealm(p.realm);
@@ -301,19 +338,30 @@ export class Bot {
   // ---------- the run ----------
   async clearRealm(k: number) {
     const grid = ORDER[k];
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       await this.goRealm(grid);
       const s = await this.state();
-      // Nearest first, starting from the hero: walking between lairs is a large part of a realm's time.
+      // Nearest first, starting from the hero (walking is a large part of a realm's time), but the hardest lair last:
+      // the gold from the others makes it safer.
       const left = s.places.filter((p) => p.realm === grid && !p.temple && !p.cleared), lairs: Place[] = [];
+      const top = Math.max(...left.map((p) => p.level || 0)), last = left.length > 1 ? left.filter((p) => (p.level || 0) === top) : [];
+      for (const p of last) left.splice(left.indexOf(p), 1);
       for (let x = s.hero.sx, y = s.hero.sy; left.length;) {
         left.sort((a, b) => Math.hypot(a.sx - x, a.sy - y) - Math.hypot(b.sx - x, b.sy - y));
         const p = left.shift()!; lairs.push(p); x = p.sx; y = p.sy;
       }
+      lairs.push(...last);
       if (!lairs.length) break;
       let failed = false;
-      for (const p of lairs) { if (!(await this.clearLair(p))) { failed = true; break; } }
-      if (failed) await this.grind();
+      for (const p of lairs) {
+        if (await this.clearLair(p)) continue;
+        // A single death is usually bad luck: retry at once. A second death means we are too weak: grind first.
+        failed = true;
+        const n = (this.deaths.get(p.i) || 0) + 1; this.deaths.set(p.i, n);
+        if (n >= (this.cfg.upgrades.grindAfterDeaths ?? 2)) await this.grind();
+        break;
+      }
+      if (!failed) break;
     }
     const s = await this.state();
     this.log('realm', { realm: k + 1, cleared: s.realms[grid].cleared, time: clock(s.time), target: this.cfg.target.splits[k], gold: s.gold, levels: s.levels });

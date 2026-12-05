@@ -28,7 +28,7 @@ const HOOK = `;window.__jotun={state(){
 
 export const MODES = ['world', 'realm', 'lair', 'temple', 'home'] as const;
 
-export interface Game { browser: Browser; page: Page; step(ms: number): Promise<void>; close(): Promise<void> }
+export interface Game { browser: Browser; page: Page; step(ms: number): Promise<void>; shot(path: string): Promise<void>; close(): Promise<void> }
 
 export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string }): Promise<Game> {
   const browser = await chromium.launch({ headless: !opts.headed });
@@ -61,8 +61,11 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     await ctx.addInitScript(() => {
       (window as any).__fast = 1;
       const P = CanvasRenderingContext2D.prototype as any;
-      for (const k of ['fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'fill', 'stroke'])
-        P[k] = () => {};
+      for (const k of ['fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'fill', 'stroke']) {
+        const f = P[k];
+        // Only the visible canvas is skipped: sprites are drawn once into hidden canvases and must stay intact.
+        P[k] = function (this: CanvasRenderingContext2D, ...a: unknown[]) { if (!(window as any).__fast || !this.canvas.isConnected) return f.apply(this, a); };
+      }
     });
   }
 
@@ -72,7 +75,8 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     let body = await res.text();
     if (!body.includes('eval(r)')) throw new Error('Unexpected game page: no eval(r) found');
     // In fast mode the terrain background (painted pixel by pixel every frame) gets a 1x1 buffer.
-    const bg = ['function a2(){return new ImageData(Math.ceil(R),Math.ceil(q))}', 'function a2(){return new ImageData(1,1)}'];
+    // Drawing can be switched back on for a moment (window.__fast = 0) to take a screenshot.
+    const bg = ['function a2(){return new ImageData(Math.ceil(R),Math.ceil(q))}', 'function a2(){return window.__fast?new ImageData(1,1):new ImageData(Math.ceil(R),Math.ceil(q))}'];
     body = body.replace('eval(r)', `eval((window.__fast?r.replace(${JSON.stringify(bg[0])},${JSON.stringify(bg[1])}):r)+${JSON.stringify(HOOK)})`);
     await route.fulfill({ response: res, body });
   });
@@ -82,7 +86,15 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   await page.goto(gameUrl, { waitUntil: 'load' });
   const step = (ms: number) => page.clock.runFor(ms);
   await step(1500);
-  return { browser, page, step, close: () => browser.close() };
+  // Screenshot that also works in fast mode: draw a few frames, capture, stop drawing again.
+  const shot = async (path: string) => {
+    mkdirSync(dirname(path), { recursive: true });
+    const fast = await page.evaluate(() => { const f = (window as any).__fast; (window as any).__fast = 0; return f; });
+    await step(50);
+    await page.screenshot({ path });
+    await page.evaluate((f) => { (window as any).__fast = f; }, fast);
+  };
+  return { browser, page, step, shot, close: () => browser.close() };
 }
 
 export async function saveGame(page: Page, path: string): Promise<string> {

@@ -283,7 +283,31 @@ export class Bot {
   private deaths = new Map<number, number>();
   private shotPath = '';
   private lairCount = 0;
+  /**
+   * Clear a lair. With `retry.variants` in the config, a death is undone: the save from just before the lair is
+   * reloaded and the lair tried again with the next tactics variant (merged over `tactics`). Logs which one worked.
+   */
   async clearLair(p: Place) {
+    const variants = (this.cfg.retry?.variants ?? []) as Record<string, any>[];
+    if (!variants.length) return this.attemptLair(p);
+    await this.goRealm(p.realm);
+    const save = await this.game.snapshot(), base = this.cfg.tactics;
+    for (let k = 0; ; k++) {
+      const done = await this.attemptLair(p);
+      this.cfg.tactics = base;
+      if (done || !this.lastDied || k >= variants.length) {
+        if (k > 0) this.log('retry-result', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, tries: k + 1, won: done, variant: k ? variants[k - 1].name : 'base' });
+        return done;
+      }
+      this.log('restore', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, next: variants[k].name });
+      await this.game.restore(save);
+      await this.start();
+      this.cfg.tactics = { ...base, ...variants[k] };
+    }
+  }
+  private lastDied = false;
+
+  async attemptLair(p: Place) {
     await this.goRealm(p.realm);   // shopping may have taken us to another realm
     const before = await this.state();
     const realm = ORDER.indexOf(p.realm) + 1, n = ++this.lairCount;
@@ -294,6 +318,7 @@ export class Bot {
     const after = await this.state();
     await this.leave();
     const end = await this.state(), done = end.places[p.i].cleared && !r.died;
+    this.lastDied = r.died;
     // Seconds of game time: walking in (incl. zoom), fighting, walking out (incl. zoom).
     const phases = [t1 - before.time, after.time - t1, end.time - after.time].map((x) => +x.toFixed(1));
     if (!r.died) this.rates.set(p.i, (after.gold - before.gold) / Math.max(1, end.time - before.time));

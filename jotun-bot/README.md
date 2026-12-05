@@ -33,7 +33,8 @@ npm run check                         # type check
   low health, `lowHpCaution`) and slides up and down while a bullet is in flight (`strafe`) and sidesteps bullets heading its way (`bulletLookahead`, `bulletMargin`).
 - Shopping buys the level that raises estimated gold per minute the most per gold spent (`model` in `config.json`),
   and waits until enough levels can be bought at once (`upgrades.minGain`, `minPerTemple`).
-- A single death is retried at once. After a second death in the same lair it grinds: replays the cleared lair with the best measured gold per minute until a worthwhile
+- With `retry.variants` a death is undone: the save from before the lair is reloaded and the lair tried again with
+  the next tactics variant (logged as `retry-result`). Without it, a single death is retried at once. After a second death in the same lair it grinds: replays the cleared lair with the best measured gold per minute until a worthwhile
   purchase is affordable, then shops and tries again.
 
 ## Speed

@@ -1,10 +1,1 @@
-{
-  "note": "Strength and Fury favoured, Length worth less",
-  "model": {
-    "lengthExp": 0.5,
-    "bias": {
-      "Strength": 1.5,
-      "Fury": 1.5
-    }
-  }
-}
+{ "note": "Movement 8x (default) plus Strength and Fury 1.5x", "model": { "bias": { "Strength": 1.5, "Fury": 1.5 } } }

@@ -30,7 +30,14 @@ const HOOK = `;window.__jotun={state(){
 
 export const MODES = ['world', 'realm', 'lair', 'temple', 'home'] as const;
 
-export interface Game { browser: Browser; page: Page; step(ms: number): Promise<void>; shot(path: string): Promise<void>; close(): Promise<void> }
+export interface Game {
+  browser: Browser; page: Page; step(ms: number): Promise<void>; shot(path: string): Promise<void>;
+  /** The game's save string right now (as written when the tab is hidden). */
+  snapshot(): Promise<string>;
+  /** Reload the game from a save string (the page's clock stays under our control). */
+  restore(save: string): Promise<void>;
+  close(): Promise<void>;
+}
 
 export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string }): Promise<Game> {
   const browser = await chromium.launch({ headless: !opts.headed });
@@ -55,7 +62,9 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }, cfg.game.seed);
   if (existsSync(opts.savePath)) {
-    await ctx.addInitScript((v: string) => { localStorage.jotun13k = v; }, readFileSync(opts.savePath, 'utf8'));
+    // Only on the first load: a later reload (restore) brings its own save.
+    await ctx.addInitScript((v: string) => { if (!sessionStorage.__loaded) { localStorage.jotun13k = v; sessionStorage.__loaded = 1; } },
+      readFileSync(opts.savePath, 'utf8'));
   }
 
   // Fast mode: skip all drawing. The bot reads game state, not pixels, so nothing is lost but screenshots.
@@ -96,7 +105,13 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     await page.screenshot({ path });
     await page.evaluate((f) => { (window as any).__fast = f; }, fast);
   };
-  return { browser, page, step, shot, close: () => browser.close() };
+  const snapshot = () => page.evaluate(() => { (document as any).onvisibilitychange?.(); return localStorage.jotun13k as string; });
+  const restore = async (save: string) => {
+    await page.evaluate((v) => { (document as any).onvisibilitychange = null; window.onbeforeunload = null; localStorage.jotun13k = v; sessionStorage.__loaded = 1; }, save);
+    await page.reload({ waitUntil: 'load' });
+    await step(1500);
+  };
+  return { browser, page, step, shot, snapshot, restore, close: () => browser.close() };
 }
 
 export async function saveGame(page: Page, path: string): Promise<string> {

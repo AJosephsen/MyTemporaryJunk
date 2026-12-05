@@ -96,5 +96,29 @@
       0,
       0.5
     ]
-  ]
+  ],
+  "retry": {
+    "note": "After a death, reload the save from before the lair and try again with these tactics (merged over tactics), in order. Remove the variants to play without undoing deaths.",
+    "variants": [
+      {
+        "name": "wide-margin",
+        "dodgeMargin": 0.5
+      },
+      {
+        "name": "careful-look",
+        "dodgeMargin": 0.4,
+        "planSec": 1.0
+      },
+      {
+        "name": "orbit",
+        "orbit": 0.8,
+        "dodgeMargin": 0.4
+      },
+      {
+        "name": "shooters-first",
+        "shooterPriority": 3,
+        "dodgeMargin": 0.5
+      }
+    ]
+  }
 }

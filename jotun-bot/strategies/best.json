@@ -32,27 +32,31 @@
       }
     },
     "5": {
-      "from": "trip15",
+      "from": "v-str",
       "upgrades": {
         "tripSec": 15,
         "minLevels": {
           "7": {
             "Movement": 10
           }
-        }
+        },
+        "focus": 1
       },
       "model": {
         "bias": {
           "Movement": 8,
-          "Strength": 6,
+          "Strength": 12,
           "Fury": 1,
           "Length": 0.3,
           "Luck": 0.3
         }
+      },
+      "tactics": {
+        "groupAim": 1
       }
     },
     "6": {
-      "from": "full-focus-group",
+      "from": "v-group",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -76,7 +80,7 @@
       }
     },
     "7": {
-      "from": "full-focus-group",
+      "from": "best",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -100,7 +104,7 @@
       }
     },
     "8": {
-      "from": "full-focus-group",
+      "from": "v-group",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -128,7 +132,7 @@
       }
     },
     "9": {
-      "from": "full-focus-str",
+      "from": "v-str",
       "upgrades": {
         "focus": 1,
         "tripSec": 8,
@@ -140,7 +144,7 @@
       },
       "model": {
         "bias": {
-          "Strength": 1,
+          "Strength": 2,
           "Movement": 8,
           "Fury": 1,
           "Length": 0.3,
@@ -148,7 +152,8 @@
         }
       },
       "tactics": {
-        "lairOrder": "level"
+        "lairOrder": "level",
+        "groupAim": 1
       }
     }
   }

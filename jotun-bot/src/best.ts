@@ -30,7 +30,8 @@ export function settingsFor(strategy: string, k: number) {
 /** Record a realm result; returns true when it is the new best for that realm. */
 export function offerBest(k: number, strategy: string, seconds: number, goldEarned: number, from: string, end?: { seconds: number; wealth: number }, savePath?: string) {
   const best = loadBest(), score = k >= 9 ? seconds : seconds - goldEarned / goldPerSec(k + 1);
-  if (best[k] && best[k].score <= score) return false;
+  // A best without an end save cannot start the next realm's experiments: the first run with a save replaces it.
+  if (best[k] && best[k].score <= score && (best[k].save || !savePath)) return false;
   best[k] = { strategy, seconds, goldEarned, score: Math.round(score), settings: settingsFor(strategy, k), date: new Date().toISOString().slice(0, 10), from,
     end, save: savePath && existsSync(savePath) ? readFileSync(savePath, 'utf8') : undefined };
   writeFileSync(file, JSON.stringify(best, null, 2) + '\n');

@@ -1,7 +1,7 @@
 // Starts the game in a headless (or visible) browser whose clock only moves when the bot steps it,
 // and adds a read-only hook that exposes the game's own state as window.__jotun.state().
 import { chromium, type Browser, type Page } from 'playwright';
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export interface Config {
@@ -13,7 +13,7 @@ export interface Config {
 // Appended to the unpacked game code, inside its scope. Names are the minified ones of build v9:
 // J hero, z entities, E lairs/temples, K realms, W camera, G world->screen, O tile scale, R/q world size,
 // H2 monster class, x2 bullet class, N0 gold bag class, A stat table. A new upload of the game may rename them.
-const HOOK = `;window.__jotun={state(){
+const HOOK = `;window.__jotun={t(){return typeof J<'u'&&J?J.time:0},state(){
   if(!J||!E.length)return{mode:-1};
   const r=15*O(),[hx,hy]=G(J.x,J.y),rel=e=>{const[x,y]=G(e.x,e.y);return{dx:(x-hx)/r,dy:(y-hy)/r,sx:x,sy:y}},
     tps=v=>{const[x]=G(J.x+t0(v,1),J.y);return Math.abs(x-hx)/r};   // a game speed in tiles per second
@@ -96,19 +96,25 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   const page = await ctx.newPage();
   await page.clock.install();
   await page.goto(gameUrl, { waitUntil: 'load' });
-  // opts.video {dir, fps}: one JPEG per 1/fps of game time (game time, not real time: the game runs in lockstep).
+  // opts.video {dir, fps}: frames by the game's own clock (J.time), so the video plays at game speed:
+  // a frame is repeated when the game clock jumped, and none is taken while it stands still (title, loading).
   const video = opts.video as { dir: string; fps: number } | undefined;
-  let gameMs = 0, nextFrame = 0, frame = 0;
+  let nextT = -1, frame = 0;
   if (video) mkdirSync(video.dir, { recursive: true });
   const step = async (ms: number) => {
     if (!video) return page.clock.runFor(ms);
+    const chunk = 1000 / video.fps / 2;
     while (ms > 0) {
-      const d = Math.max(1, Math.min(ms, nextFrame - gameMs));
-      await page.clock.runFor(d); gameMs += d; ms -= d;
-      if (gameMs >= nextFrame) {
-        await page.screenshot({ path: `${video.dir}/${String(frame++).padStart(6, '0')}.jpg`, type: 'jpeg', quality: 75 });
-        nextFrame += 1000 / video.fps;
-      }
+      const d = Math.min(ms, chunk);
+      await page.clock.runFor(d); ms -= d;
+      const t = await page.evaluate(() => (window as any).__jotun?.t?.() ?? 0);
+      if (!t) continue;
+      if (nextT < 0) nextT = t;
+      if (t < nextT) continue;
+      const path = `${video.dir}/${String(frame).padStart(6, '0')}.jpg`;
+      await page.screenshot({ path, type: 'jpeg', quality: 75 });
+      for (frame++, nextT += 1 / video.fps; t >= nextT; frame++, nextT += 1 / video.fps)
+        copyFileSync(path, `${video.dir}/${String(frame).padStart(6, '0')}.jpg`);
     }
   };
   await step(1500);

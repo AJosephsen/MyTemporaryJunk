@@ -82,6 +82,16 @@ for (; realm <= to; realm++) {
   const best = rs[0];
   if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }
   // Every clear is a candidate for the best of this realm (best.json), judged by what this realm alone took.
+  // Each run against the best recorded for this realm, judged by this realm alone.
+  if (prev) {
+    const b = loadBest()[realm], gps = goldPerSec(realm + 1);
+    for (const r of rs) {
+      if (!r.cleared) { console.log(`vs best realm ${realm} ${r.strategy.padEnd(14)} not cleared`); continue; }
+      const sec = r.seconds - prev.seconds, earned = r.wealth - prev.wealth, score = Math.round(realm >= 9 ? sec : sec - earned / gps);
+      console.log(`vs best realm ${realm} ${r.strategy.padEnd(14)} ${sec} s, ${earned} gold, score ${score}: ` +
+        (!b ? 'first' : score < b.score ? `BETTER by ${b.score - score}` : `worse by ${score - b.score}`) + (b ? ` (best ${b.strategy} ${b.seconds} s, ${b.goldEarned} gold, score ${b.score})` : ''));
+    }
+  }
   if (prev) for (const r of rs.filter((r) => r.cleared))
     if (offerBest(realm, r.strategy, r.seconds - prev.seconds, r.wealth - prev.wealth, from || 'new game', { seconds: r.seconds, wealth: r.wealth }, r.save)) console.log(`new best for realm ${realm}: ${r.strategy}`);
   prev = { seconds: best.seconds, wealth: best.wealth };

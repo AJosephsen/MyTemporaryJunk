@@ -17,7 +17,7 @@ const HOOK = `;window.__jotun={state(){
   if(!J||!E.length)return{mode:-1};
   const r=15*O(),[hx,hy]=G(J.x,J.y),rel=e=>{const[x,y]=G(e.x,e.y);return{dx:(x-hx)/r,dy:(y-hy)/r,sx:x,sy:y}};
   return{mode:J.H,zoom:W.zoom,gold:J.N,levels:J.j.slice(),stats:A.map(a=>a[0]),eff:A.map((a,i)=>F(i)),hp:J.t,maxHp:J.i,dir:J.dir,
-    realm:J.T,hero:{sx:hx,sy:hy},tile:r,time:J.time,splits:o3.map(s=>s&&s[0]),altar:!!Z,
+    realm:J.T,hero:{sx:hx,sy:hy},tile:r,time:J.time,splits:o3.map(s=>s&&s[0]),altar:!!Z,toAltar:J.H>=3&&X()&&J.L?(()=>{const[a,b]=a0(),[c,d]=d3(J.L,0);return{dx:(c-a)/r,dy:(d-b)/r}})():null,
     monsters:z.filter(e=>e instanceof H2&&e.t>0).map(e=>({name:e.name,level:e.level,hp:e.t,maxHp:e.i,size:e.size,...rel(e)})),
     bags:z.filter(e=>e instanceof N0).map(e=>({value:e.a0,...rel(e)})),
     places:E.map((l,i)=>{const[sx,sy]=G(l.x*R,l.y*q);return{i,realm:l._,found:!!l.X,cleared:!!l.G,temple:!!l.Z,home:!!l.$,
@@ -28,7 +28,7 @@ export const MODES = ['world', 'realm', 'lair', 'temple', 'home'] as const;
 
 export interface Game { browser: Browser; page: Page; step(ms: number): Promise<void>; close(): Promise<void> }
 
-export async function startGame(cfg: Config, opts: { headed?: boolean; savePath: string }): Promise<Game> {
+export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string }): Promise<Game> {
   const browser = await chromium.launch({ headless: !opts.headed });
   const ctx = await browser.newContext({ viewport: cfg.game.viewport });
 
@@ -54,12 +54,24 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; savePath:
     await ctx.addInitScript((v: string) => { localStorage.jotun13k = v; }, readFileSync(opts.savePath, 'utf8'));
   }
 
+  // Fast mode: skip all drawing. The bot reads game state, not pixels, so nothing is lost but screenshots.
+  if (opts.fast) {
+    await ctx.addInitScript(() => {
+      (window as any).__fast = 1;
+      const P = CanvasRenderingContext2D.prototype as any;
+      for (const k of ['fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'fill', 'stroke'])
+        P[k] = () => {};
+    });
+  }
+
   // 3. Serve the game page with the read-only hook added.
   await ctx.route(gameUrl + '*', async (route) => {
     const res = await route.fetch();
     let body = await res.text();
     if (!body.includes('eval(r)')) throw new Error('Unexpected game page: no eval(r) found');
-    body = body.replace('eval(r)', `eval(r+${JSON.stringify(HOOK)})`);
+    // In fast mode the terrain background (painted pixel by pixel every frame) gets a 1x1 buffer.
+    const bg = ['function a2(){return new ImageData(Math.ceil(R),Math.ceil(q))}', 'function a2(){return new ImageData(1,1)}'];
+    body = body.replace('eval(r)', `eval((window.__fast?r.replace(${JSON.stringify(bg[0])},${JSON.stringify(bg[1])}):r)+${JSON.stringify(HOOK)})`);
     await route.fulfill({ response: res, body });
   });
 

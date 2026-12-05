@@ -5,8 +5,8 @@ steps it. Runs are repeatable (fixed random seed) and the in-game timer is what 
 
 ```
 npm install
-npm run play -- --fresh --until 3     # new game, play realms 1-3
-npm run play -- --until 9 --headed    # continue from state/save.json in a visible browser
+npm run play -- --fresh --fast --until 3   # new game, realms 1-3, no drawing (about 8x real time)
+npm run play -- --until 9 --headed          # continue from state/save.json in a visible browser
 npm run check                         # type check
 ```
 
@@ -26,6 +26,11 @@ npm run check                         # type check
   sword point (`tactics.strikeAt`, 0 = nearest hit point, 1 = farthest), turns with Space when needed, and steps away
   from monsters about to touch it.
 - After each realm it spends gold at open temples, best `weight / cost` first.
+
+## Speed
+
+`--fast` turns canvas drawing into no-ops and gives the per-pixel terrain painter a 1x1 buffer. The game logic is
+unchanged; only screenshots are lost.
 
 ## Limits
 

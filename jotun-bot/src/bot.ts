@@ -8,7 +8,7 @@ export interface Monster extends Thing { name: string; level: number; hp: number
 export interface Place { i: number; realm: number; found: boolean; cleared: boolean; temple: boolean; home: boolean; level?: number; stat?: number; name?: string; sx: number; sy: number }
 export interface State {
   mode: number; zoom: number; gold: number; levels: number[]; stats: string[]; eff: number[]; hp: number; maxHp: number; dir: number;
-  realm: number; hero: { sx: number; sy: number }; tile: number; time: number; altar: boolean; splits: (number | undefined)[];
+  realm: number; hero: { sx: number; sy: number }; tile: number; time: number; altar: boolean; toAltar: { dx: number; dy: number } | null; splits: (number | undefined)[];
   monsters: Monster[]; bags: (Thing & { value: number })[]; places: Place[]; realms: { cleared: boolean; open: boolean }[];
 }
 
@@ -72,15 +72,23 @@ export class Bot {
   }
   async goRealm(grid: number) {
     await this.leave();
-    let s = await this.state();
-    if (s.mode === MODE.realm && s.realm === grid) return;
-    if (s.mode === MODE.realm) { await this.tap('Escape'); s = (await this.waitFor((s) => s.mode === MODE.world && s.zoom < 1.5, 4000))!; }
+    const s = await this.state();
+    // zoom is about 1 on the world map and about 3 on a realm map (mode is the same for both).
+    if (s.zoom > 1.5 && s.realm === grid) return;
+    if (s.zoom > 1.5) {
+      // Leave the realm by walking off its edge, toward the target realm.
+      const dc = (grid % 3) - (s.realm % 3), dr = Math.floor(grid / 3) - Math.floor(s.realm / 3);
+      await this.keys(this.arrows(dc, dr, 0));
+      await this.waitFor((s) => s.zoom < 1.5, 10000);
+      await this.keys(new Set());
+      await this.waitFor((s) => s.zoom < 1.05, 3000);
+    }
     const { width, height } = this.cfg.game.viewport;
     const x = ((grid % 3) + 0.5) * width / 3, y = (Math.floor(grid / 3) + 0.5) * height / 3;
     await this.click(x, y);
     await this.waitFor((s) => s.realm === grid, 8000);
     await this.click(x, y);
-    await this.waitFor((s) => s.mode === MODE.realm && s.realm === grid && s.zoom > 2.5, 5000);
+    await this.waitFor((s) => s.realm === grid && s.zoom > 2.9, 5000);
     await this.step(300);
   }
   /** On the realm map: walk to a place (this also reveals hidden lairs) and enter it. */
@@ -95,7 +103,8 @@ export class Bot {
       await this.click(q2.sx, q2.sy);
       if (await this.waitFor((s) => s.mode >= MODE.lair, 3000)) break;
     }
-    await this.step(200);
+    // The mode switches before the camera finishes zooming in; moving earlier walks straight out again.
+    await this.waitFor((s) => s.zoom > 29, 4000);
   }
 
   // ---------- fighting ----------
@@ -164,7 +173,12 @@ export class Bot {
       const p = s.places[i];
       await this.goRealm(p.realm);
       await this.enter(p);
-      await this.keys(new Set(['ArrowDown'])); await this.waitFor((x) => x.altar || x.mode !== MODE.temple, 6000); await this.keys(new Set());
+      for (let t = 0; t < 6000; t += 50) {   // steer the hero's feet onto the altar
+        const x = await this.state();
+        if (x.altar || x.mode !== MODE.temple || !x.toAltar) break;
+        await this.keys(this.arrows(x.toAltar.dx, x.toAltar.dy, 0.1)); await this.step(50);
+      }
+      await this.keys(new Set());
       for (let k = 0; k < n; k++) { await this.tap('Space'); await this.step(300); }
       s = await this.state();
       this.log('buy', { stat: p.name, times: n, levels: s.levels, gold: s.gold, time: clock(s.time) });

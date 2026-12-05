@@ -1,4 +1,4 @@
-// Usage: node --experimental-strip-types src/cli.ts <play|state> [--until N] [--headed] [--fresh]
+// Usage: node --experimental-strip-types src/cli.ts <play|state> [--until N] [--headed] [--fresh] [--fast]
 import { readFileSync, rmSync, existsSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
 import { Bot, clock } from './bot.ts';
@@ -11,7 +11,7 @@ const cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
 const dir = root + 'state';
 if (flag('fresh') && existsSync(dir + '/save.json')) rmSync(dir + '/save.json');
 
-const game = await startGame(cfg, { headed: flag('headed'), savePath: dir + '/save.json' });
+const game = await startGame(cfg, { headed: flag('headed'), fast: flag('fast'), savePath: dir + '/save.json' });
 const bot = new Bot(game, cfg, dir);
 const wall = Date.now();
 try {

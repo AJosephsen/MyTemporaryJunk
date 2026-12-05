@@ -1,0 +1,30 @@
+{
+  "note": "realm 9 best settings, hardest lair first and fewer shop trips (each must save 15 s)",
+  "byRealm": {
+    "9": {
+      "from": "v-str",
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 15,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 2,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "hard",
+        "groupAim": 1
+      }
+    }
+  }
+}

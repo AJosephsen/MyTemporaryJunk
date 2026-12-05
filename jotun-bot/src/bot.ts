@@ -573,7 +573,15 @@ export class Bot {
 
   async play(untilRealm = 9) {
     await this.start();
+    // byRealm: {"5": {tactics, upgrades, model}} is merged over the configuration while that realm is played,
+    // so one strategy can use the best settings found for each realm.
+    const base = this.cfg;
+    const merge = (a: any, b: any): any => {
+      if (typeof a !== 'object' || typeof b !== 'object' || Array.isArray(b) || !a) return b;
+      const o = { ...a }; for (const k of Object.keys(b)) o[k] = merge(a[k], b[k]); return o;
+    };
     for (let k = 0; k < untilRealm; k++) {
+      this.cfg = base.byRealm?.[k + 1] ? merge(base, base.byRealm[k + 1]) : base;
       const s = await this.state();
       if (s.realms[ORDER[k]].cleared) continue;
       // `upgrades.preGrind`: { "8": 2 } replays the best-paying cleared lair twice before realm 8, to buy damage first.

@@ -29,7 +29,7 @@
     "dodgeMargin": 0.3,
     "deadZone": 0.08,
     "allowTurn": 1,
-    "lairTimeoutMs": 240000,
+    "lairTimeoutMs": 900000,
     "lowHpCaution": 1.5,
     "bulletLookahead": 8,
     "bulletMargin": 0.4,
@@ -118,6 +118,12 @@
         "name": "shooters-first",
         "shooterPriority": 3,
         "dodgeMargin": 0.5
+      },
+      {
+        "name": "very-careful",
+        "dodgeMargin": 0.7,
+        "planSec": 1.0,
+        "lowHpCaution": 3
       }
     ]
   }

@@ -7,6 +7,8 @@ steps it. Runs are repeatable (fixed random seed) and the in-game timer is what 
 npm install
 npm run play -- --fresh --fast --until 3   # new game, realms 1-3, no drawing (about 8x real time)
 npm run play -- --until 9 --headed          # continue from state/save.json in a visible browser
+npm run play -- --fast --from realm2 --until 3   # start from the snapshot taken when realm 2 was cleared
+npm run saves                         # list snapshots
 npm run check                         # type check
 ```
 
@@ -18,7 +20,7 @@ npm run check                         # type check
 | `src/browser.ts` | Opens the itch.io page, finds the game build, fixes the seed, restores saves, adds a read-only state hook |
 | `src/bot.ts` | Fight tactic, navigation, shopping and the play loop |
 | `src/cli.ts` | Command line |
-| `state/` (ignored) | `log.jsonl` (one line per lair, purchase and realm), `save.json`, `last.png` |
+| `state/` (ignored) | `log.jsonl` (one line per lair, purchase and realm), `save.json` (latest), `saves/realmN.json` (snapshot when realm N was cleared; `--save-as NAME` adds one at the end of a run), `last.png` |
 
 ## How it plays
 

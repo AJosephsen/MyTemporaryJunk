@@ -318,6 +318,7 @@ export class Bot {
     const s = await this.state();
     this.log('realm', { realm: k + 1, cleared: s.realms[grid].cleared, time: clock(s.time), target: this.cfg.target.splits[k], gold: s.gold, levels: s.levels });
     await saveGame(this.page, `${this.dir}/save.json`);
+    if (s.realms[grid].cleared) await saveGame(this.page, `${this.dir}/saves/realm${k + 1}.json`);
     return s.realms[grid].cleared;
   }
 

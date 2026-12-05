@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "description": "A bot that plays Jotun Sword (Js13kGames) in a lockstep headless browser.",
-  "engines": { "node": ">=22.6" },
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "play": "node --experimental-strip-types --no-warnings src/cli.ts play",
     "state": "node --experimental-strip-types --no-warnings src/cli.ts state",
-    "check": "tsc -p ."
+    "check": "tsc -p .",
+    "saves": "node --experimental-strip-types --no-warnings src/cli.ts saves"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

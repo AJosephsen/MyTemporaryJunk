@@ -89,7 +89,7 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
     // In fast mode the terrain background (painted pixel by pixel every frame) gets a 1x1 buffer.
     // Drawing can be switched back on for a moment (window.__fast = 0) to take a screenshot.
     const bg = ['function a2(){return new ImageData(Math.ceil(R),Math.ceil(q))}', 'function a2(){return window.__fast?new ImageData(1,1):new ImageData(Math.ceil(R),Math.ceil(q))}'];
-    body = body.replace('eval(r)', `eval((window.__fast?r.replace(${JSON.stringify(bg[0])},${JSON.stringify(bg[1])}):r)+${JSON.stringify(HOOK)})`);
+    body = body.replace('eval(r)', `window.__src=r;eval((window.__fast?r.replace(${JSON.stringify(bg[0])},${JSON.stringify(bg[1])}):r)+${JSON.stringify(HOOK)})`);
     await route.fulfill({ response: res, body });
   });
 

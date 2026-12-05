@@ -1,0 +1,1 @@
+{"note":"gold model without stat biases (game formulas: damage = Strength x Fury, Luck = more bags)","upgrades":{"minGain":0.4,"minLevels":{"7":{"Movement":10}}},"model":{"bias":{"Movement":8}}}

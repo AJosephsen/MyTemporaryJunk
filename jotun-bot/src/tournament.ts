@@ -12,7 +12,8 @@ const args = process.argv.slice(2);
 const opt = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const sec = (t: string) => t.split(':').reduce((a, x) => a * 60 + +x, 0);
 const strategies = opt('strategies', 't-noplan-str,t-plan-str,t-noplan,t-aggr-str').split(',');
-const plan = opt('plan', '') ? JSON.parse(readFileSync(root + opt('plan', ''), 'utf8')) as Record<string, string[]> : null;
+// Read again for every realm, so the plan of later realms can be edited while a tournament runs.
+const planFor = (k: number) => opt('plan', '') ? (JSON.parse(readFileSync(root + opt('plan', ''), 'utf8')) as Record<string, string[]>)[k] : undefined;
 const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
 let from = opt('from', ''), realm = +opt('realm', '1');
 const to = +opt('to', '9');
@@ -45,7 +46,7 @@ for (; realm <= to; realm++) {
   const goal = Object.fromEntries(opt('goal', '').split(',').filter(Boolean).map((g) => g.split('=').map(Number)));
   let rs: any[] = [];
   for (let round = 1; round <= +opt('rounds', '4'); round++) {
-    const got = await Promise.all((plan?.[realm] ?? strategies).map((s) => run(realm, round > 1 ? `${s}#r${round}` : s)));
+    const got = await Promise.all((planFor(realm) ?? strategies).map((s) => run(realm, round > 1 ? `${s}#r${round}` : s)));
     rs.push(...got);
     const fast = Math.min(...rs.map((r) => r.seconds));
     if (!goal[realm] || fast <= goal[realm]) break;

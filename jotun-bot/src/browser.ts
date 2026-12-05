@@ -15,12 +15,14 @@ export interface Config {
 // H2 monster class, x2 bullet class, N0 gold bag class, A stat table. A new upload of the game may rename them.
 const HOOK = `;window.__jotun={state(){
   if(!J||!E.length)return{mode:-1};
-  const r=15*O(),[hx,hy]=G(J.x,J.y),rel=e=>{const[x,y]=G(e.x,e.y);return{dx:(x-hx)/r,dy:(y-hy)/r,sx:x,sy:y}};
+  const r=15*O(),[hx,hy]=G(J.x,J.y),rel=e=>{const[x,y]=G(e.x,e.y);return{dx:(x-hx)/r,dy:(y-hy)/r,sx:x,sy:y}},
+    tps=v=>{const[x]=G(J.x+t0(v,1),J.y);return Math.abs(x-hx)/r};   // a game speed in tiles per second
   return{mode:J.H,zoom:W.zoom,gold:J.N,levels:J.j.slice(),stats:A.map(a=>a[0]),eff:A.map((a,i)=>F(i)),hp:J.t,maxHp:J.i,dir:J.dir,
     realm:J.T,hero:{sx:hx,sy:hy},tile:r,time:J.time,splits:o3.map(s=>s&&s[0]),altar:!!Z,toAltar:J.H>=3&&X()&&J.L?(()=>{const[a,b]=a0(),[c,d]=d3(J.L,0);return{dx:(c-a)/r,dy:(d-b)/r}})():null,
     monsters:z.filter(e=>e instanceof H2&&e.t>0).map(e=>({name:e.name,level:e.level,hp:e.t,maxHp:e.i,size:e.size,shoots:!!e.b0,...rel(e)})),
     dying:z.filter(e=>e instanceof H2&&e.t<=0).length,
-    bullets:z.filter(e=>e instanceof x2).map(e=>({vx:e.v0,vy:e.w0,size:e.size,wait:e.wait,...rel(e)})),
+    bullets:z.filter(e=>e instanceof x2).map(e=>({vx:e.v0,vy:e.w0,size:e.size,wait:e.wait,speed:tps(e.speed),...rel(e)})),
+    heroSpeed:tps(F(2)),
     bags:z.filter(e=>e instanceof N0).map(e=>({value:e.a0,...rel(e)})),
     places:E.map((l,i)=>{const[sx,sy]=G(l.x*R,l.y*q);return{i,realm:l._,found:!!l.X,cleared:!!l.G,temple:!!l.Z,home:!!l.$,
       level:l.level,stat:l.h0,name:l.name,sx,sy}}),

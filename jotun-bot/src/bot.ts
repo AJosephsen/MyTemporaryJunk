@@ -9,7 +9,7 @@ export interface Place { i: number; realm: number; found: boolean; cleared: bool
 export interface State {
   mode: number; zoom: number; gold: number; levels: number[]; stats: string[]; eff: number[]; hp: number; maxHp: number; dir: number;
   realm: number; hero: { sx: number; sy: number }; tile: number; time: number; altar: boolean; toAltar: { dx: number; dy: number } | null; splits: (number | undefined)[];
-  monsters: Monster[]; dying: number; bullets: (Thing & { vx: number; vy: number; size: number; wait: number })[]; bags: (Thing & { value: number })[]; places: Place[]; realms: { cleared: boolean; open: boolean }[];
+  monsters: Monster[]; dying: number; bullets: (Thing & { vx: number; vy: number; size: number; wait: number; speed: number })[]; heroSpeed: number; bags: (Thing & { value: number })[]; places: Place[]; realms: { cleared: boolean; open: boolean }[];
 }
 
 /** Realm play order as grid cells (0 = top-left, 8 = bottom-right). Realm k's temple sells stat k. */
@@ -169,14 +169,17 @@ export class Bot {
           const face = near.dx >= 0 ? 1 : -1;
           if (face !== s.dir && ms - lastTurn > 150) { await this.tap('Space'); lastTurn = ms; }
         }
-        [mx, my] = this.dodgeBullets(s, mx, my, near ? [ax * 3, ay * 3] : null);
-        want = this.arrows(mx, my, t.deadZone);
+        if (t.planner) { mx = m.dx - side * strike; my = m.dy; want = this.plan(s, mx, my); }
+        else {
+          [mx, my] = this.dodgeBullets(s, mx, my, near ? [ax * 3, ay * 3] : null);
+          want = this.arrows(mx, my, t.deadZone);
+        }
       } else if (s.dying) {
         want = new Set(); // bags appear when the death animation ends
       } else if (s.bags.length) {
         const b = [...s.bags].sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0];
-        const [mx, my] = this.dodgeBullets(s, b.dx, b.dy);
-        want = this.arrows(mx, my, 0.05);
+        if (t.planner) want = this.plan(s, b.dx, b.dy);
+        else { const [mx, my] = this.dodgeBullets(s, b.dx, b.dy); want = this.arrows(mx, my, 0.05); }
       } else { await this.keys(new Set()); return { died: false, ms }; }
       if (process.env.JOTUN_DEBUG && s.bullets.some((b) => Math.hypot(b.dx, b.dy) < 2))
         this.log('dbg', { ms, hp: Math.round(s.hp), want: [...want], hero: [Math.round(s.hero.sx), Math.round(s.hero.sy)], tile: +s.tile.toFixed(1),
@@ -192,6 +195,38 @@ export class Bot {
   private dodgeSide: { x: number; y: number; tick: number } | null = null;
   private tick = 0;
   private strafeDir = 1;
+  /**
+   * Movement planner: try the 8 directions and standing still, look `planSec` ahead (bullets fly straight at their
+   * speed after their wait, monsters are taken where they are), and take the move that stays clear of everything
+   * while getting closest to the goal (gx, gy tiles from the hero). Walking off the screen leaves the lair: avoided.
+   */
+  plan(s: State, gx: number, gy: number): Set<string> {
+    const t = this.cfg.tactics, H = t.planSec ?? 0.6, dt = 0.05, v = s.heroSpeed || 1.5;
+    const margin = (t.dodgeMargin ?? 0.2) * (1 + (t.lowHpCaution ?? 1) * (1 - s.hp / s.maxHp));
+    const g = Math.hypot(gx, gy), D = Math.SQRT1_2;
+    const dirs: [number, number][] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [D, D], [D, -D], [-D, D], [-D, -D]];
+    let best: [number, number] = [0, 0], bestScore = -Infinity;
+    for (const [ux, uy] of dirs) {
+      let clear = Infinity, hitAt = Infinity;
+      const room = ux || uy ? this.room(s, ux, uy) : Infinity;
+      for (let k = 1; k * dt <= H + 1e-9; k++) {
+        const tt = k * dt, step = Math.min(v * tt, Math.max(0, room - 0.6)), hx = ux * step, hy = uy * step;
+        let c = Infinity;
+        for (const b of s.bullets) {
+          const bt = Math.max(0, tt - Math.max(0, b.wait)), bx = b.dx + b.vx * b.speed * bt, by = b.dy + b.vy * b.speed * bt;
+          c = Math.min(c, Math.hypot(bx - hx, by - hy) - 0.3 * (b.size + 1) * 0.8 - margin);
+        }
+        for (const m of s.monsters) c = Math.min(c, Math.hypot(m.dx - hx, m.dy - hy) - 0.3 * (m.size + 1) - margin);
+        clear = Math.min(clear, c);
+        if (c < 0 && hitAt === Infinity) hitAt = tt;
+      }
+      const toward = g > 1e-6 ? ((ux * gx + uy * gy) / g) * Math.min(1, g / 0.3) : (ux || uy ? -0.2 : 0);
+      const score = (hitAt < Infinity ? -100 + 50 * hitAt : 4 * Math.min(clear, 0.5)) + toward - (room < 0.8 ? 5 : 0);
+      if (score > bestScore) { bestScore = score; best = [ux, uy]; }
+    }
+    return this.arrows(best[0], best[1], 0.1);
+  }
+
   /** `away`: escape vector from a monster about to touch us; the sidestep is then added to it, on its side. */
   dodgeBullets(s: State, mx: number, my: number, away: [number, number] | null = null): [number, number] {
     const t = this.cfg.tactics, ahead = t.bulletLookahead ?? 4;
@@ -238,6 +273,7 @@ export class Bot {
   private shotPath = '';
   private lairCount = 0;
   async clearLair(p: Place) {
+    await this.goRealm(p.realm);   // shopping may have taken us to another realm
     const before = await this.state();
     const realm = ORDER.indexOf(p.realm) + 1, n = ++this.lairCount;
     this.shotPath = `${this.dir}/shots/${String(n).padStart(3, '0')}-realm${realm}-level${p.level}.png`;
@@ -270,7 +306,12 @@ export class Bot {
     for (let n = 0; n < (this.cfg.upgrades.maxGrindLairs ?? 6); n++) {
       if (await this.shop()) return;
       const s = await this.state();
-      const best = [...this.rates].filter(([i]) => s.places[i].cleared).sort((a, b) => b[1] - a[1])[0];
+      let best = [...this.rates].filter(([i]) => s.places[i].cleared).sort((a, b) => b[1] - a[1])[0];
+      // No measurements yet (e.g. right after a restore): the highest cleared lair of a cleared realm.
+      if (!best) {
+        const c = s.places.filter((p) => !p.temple && p.cleared && s.realms[p.realm].cleared).sort((a, b) => (b.level || 0) - (a.level || 0))[0];
+        if (c) best = [c.i, 0];
+      }
       if (!best) break;
       const p = s.places[best[0]];
       this.log('grind', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, goldPerMin: Math.round(best[1] * 60), gold: s.gold });

@@ -35,7 +35,9 @@
     "bulletMargin": 0.4,
     "edgeTiles": 1,
     "strafe": 1,
-    "shooterPriority": 1.5
+    "shooterPriority": 1.5,
+    "planner": 1,
+    "planSec": 0.6
   },
   "upgrades": {
     "note": "Buys the level that raises estimated gold per minute the most per gold spent (see model), only when the whole purchase raises it by at least minGain (0.2 = 20 %), with at least minPerTemple levels and minTempleGain per temple visited. After grindAfterDeaths deaths in the same lair (a single death is retried at once) it replays the cleared lair with the best measured gold/min (up to maxGrindLairs times) until such a purchase is affordable.",

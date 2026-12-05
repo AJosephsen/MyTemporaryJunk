@@ -45,7 +45,7 @@ for (; realm <= to; realm++) {
   // Wealth = gold held + gold spent on upgrades (level n of a stat costs 100 n).
   for (const r of rs) {
     r.wealth = r.gold + (r.levels ?? []).reduce((a: number, n: number) => a + 50 * n * (n + 1), 0);
-    r.score = r.seconds - r.wealth / goldPerSec(realm + 1);
+    r.score = realm >= 9 ? r.seconds : r.seconds - r.wealth / goldPerSec(realm + 1);   // after realm 9 only time counts
   }
   rs.sort((a, b) => a.score - b.score);
   for (const r of rs) {

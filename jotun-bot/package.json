@@ -16,7 +16,8 @@
     "goldrate": "node --experimental-strip-types --no-warnings src/goldrate.ts",
     "tournament": "node --experimental-strip-types --no-warnings src/tournament.ts",
     "beam": "node --experimental-strip-types --no-warnings src/beam.ts",
-    "best": "node --experimental-strip-types --no-warnings src/best.ts"
+    "best": "node --experimental-strip-types --no-warnings src/best.ts",
+    "variants": "node --experimental-strip-types --no-warnings src/variants.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

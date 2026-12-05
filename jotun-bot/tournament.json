@@ -1,11 +1,56 @@
 {
-  "1": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
-  "2": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
-  "3": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
-  "4": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
-  "5": ["best6", "s-noplan-str", "d-str", "s-aggr-str"],
-  "6": ["t-plan-str", "d-str", "s-aggr-str", "d-str-noshop"],
-  "7": ["d-str", "d-str-noshop", "d-str-luck", "t-plan-noshop"],
-  "8": ["d-str", "t-shop40-move8", "d-str-luck", "d-str-noshop"],
-  "9": ["t-shop40-move8", "t-grind1", "d-str-luck", "d-str"]
+  "1": [
+    "early-aggr",
+    "early-noplan",
+    "e-trip8",
+    "e-trip15"
+  ],
+  "2": [
+    "early-aggr",
+    "early-noplan",
+    "e-trip8",
+    "e-trip15"
+  ],
+  "3": [
+    "early-aggr",
+    "early-noplan",
+    "e-trip8",
+    "e-trip15"
+  ],
+  "4": [
+    "early-aggr",
+    "early-noplan",
+    "e-trip8",
+    "e-trip15"
+  ],
+  "5": [
+    "d-str",
+    "s-aggr-str",
+    "trip8",
+    "trip15"
+  ],
+  "6": [
+    "d-str",
+    "t-plan-str",
+    "trip8",
+    "trip15"
+  ],
+  "7": [
+    "t-plan-noshop",
+    "d-str-noshop",
+    "trip8",
+    "trip15"
+  ],
+  "8": [
+    "t-shop40-move8",
+    "trip8",
+    "trip15",
+    "trip8-luck"
+  ],
+  "9": [
+    "t-shop40-move8",
+    "trip8",
+    "trip15",
+    "trip8-luck"
+  ]
 }

@@ -1,0 +1,42 @@
+{
+  "note": "early-aggr tactics in realms 1-4, shop when the fights left in the realm get 15 s shorter, Strength first",
+  "upgrades": {
+    "tripSec": 15,
+    "minLevels": {
+      "7": {
+        "Movement": 10
+      }
+    }
+  },
+  "model": {
+    "bias": {
+      "Movement": 8,
+      "Strength": 6,
+      "Fury": 1,
+      "Length": 0.3,
+      "Luck": 0.3
+    }
+  },
+  "tacticsByRealm": {
+    "1": {
+      "dodgeMargin": 0.1,
+      "planSec": 0.3,
+      "strafe": 0
+    },
+    "2": {
+      "dodgeMargin": 0.1,
+      "planSec": 0.3,
+      "strafe": 0
+    },
+    "3": {
+      "dodgeMargin": 0.1,
+      "planSec": 0.3,
+      "strafe": 0
+    },
+    "4": {
+      "dodgeMargin": 0.1,
+      "planSec": 0.3,
+      "strafe": 0
+    }
+  }
+}

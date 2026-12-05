@@ -108,10 +108,10 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   };
   const snapshot = () => page.evaluate(() => { (document as any).onvisibilitychange?.(); return localStorage.jotun13k as string; });
   const restore = async (save: string) => {
-    await page.evaluate((v) => {
+    await page.evaluate(([v, seed]) => {
       (document as any).onvisibilitychange = null; window.onbeforeunload = null; localStorage.jotun13k = v; sessionStorage.__loaded = 1;
-      sessionStorage.__seed = String(((+(sessionStorage.__seed ?? 0)) + 0x9e3779b9) >>> 0);
-    }, save);
+      sessionStorage.__seed = String(((+(sessionStorage.__seed ?? seed)) + 0x9e3779b9) >>> 0);
+    }, [save, cfg.game.seed] as const);
     await page.reload({ waitUntil: 'load' });
     await step(1500);
   };

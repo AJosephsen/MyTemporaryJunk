@@ -18,6 +18,8 @@ const merge = (a: any, b: any): any => {
 const strategy = opt('strategy', '');
 let cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
 if (strategy) cfg = merge(cfg, JSON.parse(readFileSync(`${root}strategies/${strategy}.json`, 'utf8')));
+// --seed N: another random seed for the game (runs from the same save then play out differently).
+if (opt('seed', '')) cfg.game.seed = +opt('seed', '');
 const dir = root + 'state' + (opt('state', strategy) ? '/' + opt('state', strategy) : '');   // --state NAME: own folder
 const saves = dir + '/saves';
 mkdirSync(saves, { recursive: true });

@@ -1,0 +1,8 @@
+{
+  "note": "Movement valued 4x (dodging bullet streams)",
+  "model": {
+    "bias": {
+      "Movement": 4
+    }
+  }
+}

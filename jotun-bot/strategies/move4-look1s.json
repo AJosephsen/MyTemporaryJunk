@@ -1,0 +1,11 @@
+{
+  "note": "Movement valued 4x, planner looks 1 s ahead",
+  "model": {
+    "bias": {
+      "Movement": 4
+    }
+  },
+  "tactics": {
+    "planSec": 1.0
+  }
+}

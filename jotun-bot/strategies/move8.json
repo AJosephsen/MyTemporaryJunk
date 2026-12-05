@@ -1,0 +1,8 @@
+{
+  "note": "Movement valued 8x",
+  "model": {
+    "bias": {
+      "Movement": 8
+    }
+  }
+}

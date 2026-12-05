@@ -549,6 +549,8 @@ export class Bot {
         const p = left.shift()!; lairs.push(p); x = p.sx; y = p.sy;
       }
       lairs.push(...last);
+      // lairOrder "level": easiest lair first (with Escape, walking costs little; early gold buys damage for the hard ones).
+      if (this.cfg.tactics.lairOrder === 'level') lairs.sort((a, b) => (a.level || 0) - (b.level || 0));
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) {

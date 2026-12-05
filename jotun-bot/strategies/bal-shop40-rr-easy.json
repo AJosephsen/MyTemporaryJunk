@@ -1,0 +1,27 @@
+{
+  "note": "damage by the model (Strength and Fury by value per gold), shop for a 40% gain, re-enter a lair up to 3 times for a better spawn, easiest lair first",
+  "upgrades": {
+    "minGain": 0.4,
+    "minLevels": {
+      "7": {
+        "Movement": 9
+      }
+    }
+  },
+  "model": {
+    "bias": {
+      "Movement": 8,
+      "Strength": 1,
+      "Fury": 1,
+      "Length": 0.3,
+      "Luck": 0.3
+    }
+  },
+  "tactics": {
+    "reroll": {
+      "tries": 3,
+      "factor": 1
+    },
+    "lairOrder": "level"
+  }
+}

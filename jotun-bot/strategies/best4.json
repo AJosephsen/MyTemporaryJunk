@@ -1,0 +1,23 @@
+{
+  "note": "no bullet planner in realms 1-4, Strength-heavy shopping",
+  "tacticsByRealm": {
+    "1": {
+      "planner": 0
+    },
+    "2": {
+      "planner": 0
+    },
+    "3": {
+      "planner": 0
+    },
+    "4": {
+      "planner": 0
+    }
+  },
+  "model": {
+    "bias": {
+      "Movement": 8,
+      "Strength": 2
+    }
+  }
+}

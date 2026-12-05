@@ -10,10 +10,10 @@
     },
     "8": {
       "tactics": {
-        "lairOrder": "hard",
+        "lairOrder": "level",
         "keepLast": 2
       },
-      "why": "realm 8 median 232 s hardest first vs 268 s map order (3 vs 7 runs); keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+      "why": "realm 8 from an honest start (about 8k gold): easiest first 264/298 s, map 310/364 s, hardest first 410/474 s; keepLast: better median score in 6 of 9 realms"
     },
     "1": {
       "tactics": {

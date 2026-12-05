@@ -1,0 +1,195 @@
+{
+  "note": "one-run, realm 9 lair order level",
+  "byRealm": {
+    "1": {
+      "from": "v-str",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0,
+        "groupAim": 1,
+        "keepLast": 2
+      },
+      "upgrades": {
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Strength": 2
+        }
+      }
+    },
+    "2": {
+      "from": "keep-last",
+      "tactics": {
+        "keepLast": 2,
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0,
+        "groupAim": 1
+      },
+      "upgrades": {
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Strength": 2
+        }
+      }
+    },
+    "3": {
+      "from": "keep-last#2",
+      "tactics": {
+        "keepLast": 2,
+        "planner": 0,
+        "groupAim": 1
+      },
+      "upgrades": {
+        "focus": 1
+      }
+    },
+    "4": {
+      "from": "keep-last",
+      "tactics": {
+        "keepLast": 2,
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "5": {
+      "from": "v-str",
+      "upgrades": {
+        "tripSec": 15,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        },
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 12,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "groupAim": 1,
+        "keepLast": 2
+      }
+    },
+    "6": {
+      "from": "keep-last",
+      "tactics": {
+        "keepLast": 2,
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "7": {
+      "from": "keep-last#2",
+      "tactics": {
+        "keepLast": 2,
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "8": {
+      "from": "r8-hard",
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        },
+        "lairOrder": "level",
+        "keepLast": 2
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 9
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "9": {
+      "from": "best#h1",
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 8,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 2,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "level",
+        "groupAim": 1,
+        "keepLast": 2
+      }
+    }
+  },
+  "retry": {
+    "variants": []
+  }
+}

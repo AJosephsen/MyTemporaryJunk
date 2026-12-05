@@ -10,7 +10,8 @@
     "play": "node --experimental-strip-types --no-warnings src/cli.ts play",
     "state": "node --experimental-strip-types --no-warnings src/cli.ts state",
     "check": "tsc -p .",
-    "saves": "node --experimental-strip-types --no-warnings src/cli.ts saves"
+    "saves": "node --experimental-strip-types --no-warnings src/cli.ts saves",
+    "plan": "node --experimental-strip-types --no-warnings src/plan.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

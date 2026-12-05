@@ -1,9 +1,9 @@
-// Usage: node --experimental-strip-types src/cli.ts <play|state|saves> [--until N] [--headed] [--fresh] [--fast]
+// Usage: node --experimental-strip-types src/cli.ts <play|state|saves|places> [--until N] [--headed] [--fresh] [--fast]
 //        [--from NAME] [--save-as NAME] [--strategy NAME]
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
 import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
-import { Bot, clock } from './bot.ts';
+import { Bot, clock, ORDER } from './bot.ts';
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(`--${n}`);
@@ -36,6 +36,12 @@ const bot = new Bot(game, cfg, dir);
 const wall = Date.now();
 try {
   if (args[0] === 'play') await bot.play(+opt('until', '9'));
+  if (args[0] === 'places') {   // every lair and temple, in realm play order
+    await bot.start();
+    const s = await bot.state();
+    for (const p of s.places.filter((p) => !p.home).sort((a, b) => ORDER.indexOf(a.realm) - ORDER.indexOf(b.realm) || (a.level || 0) - (b.level || 0)))
+      console.log(JSON.stringify({ realm: ORDER.indexOf(p.realm) + 1, temple: p.temple, level: p.level, stat: p.temple ? s.stats[p.stat!] ?? p.name : undefined, cleared: p.cleared }));
+  }
   await bot.start();
   const s = await bot.state();
   console.log(`game time ${clock(s.time)}, gold ${s.gold}, levels ${JSON.stringify(s.levels)}, real time ${((Date.now() - wall) / 1000).toFixed(0)} s`);

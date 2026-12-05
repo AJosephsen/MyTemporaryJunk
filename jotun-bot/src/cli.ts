@@ -3,6 +3,7 @@
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
 import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
+import { spawn } from 'node:child_process';
 import { makeVideo } from './video.ts';
 import { Bot, clock, ORDER } from './bot.ts';
 
@@ -37,8 +38,21 @@ if (from) {
 // --video FPS: record the run (drawing stays on) as dir/video.mp4, FPS frames per second of game time.
 const fps = +opt('video', '0'), frames = dir + '/frames';
 if (fps) rmSync(frames, { recursive: true, force: true });
-const game = await startGame(cfg, { headed: flag('headed'), fast: flag('fast') && !fps, savePath: dir + '/save.json',
-  video: fps ? { dir: frames, fps } : undefined });
+// --record FILE: real-time play in a visible browser on $DISPLAY (Xvfb), recorded with ffmpeg from the screen and
+// the PulseAudio sound card (default sink's monitor): what a screen recorder would capture, with the game's own sound.
+const record = opt('record', '');
+const game = await startGame(cfg, { headed: flag('headed'), fast: flag('fast') && !fps && !record, savePath: dir + '/save.json',
+  video: fps ? { dir: frames, fps } : undefined, realtime: !!record });
+let recorder: ReturnType<typeof spawn> | null = null;
+if (record) {
+  const box = await game.page.evaluate(() => ({ x: window.screenX + (window.outerWidth - window.innerWidth) / 2,
+    y: window.screenY + window.outerHeight - window.innerHeight, w: window.innerWidth, h: window.innerHeight }));
+  const even = (v: number) => Math.round(v / 2) * 2;
+  recorder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-framerate', '60', '-video_size', `${even(box.w)}x${even(box.h)}`,
+    '-i', `${process.env.DISPLAY}+${Math.round(box.x)},${Math.round(box.y)}`, '-f', 'pulse', '-i', 'default',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', record], { stdio: ['pipe', 'inherit', 'inherit'] });
+  console.log(`recording ${record} (screen ${JSON.stringify(box)})`);
+}
 const bot = new Bot(game, cfg, dir);
 const wall = Date.now();
 try {
@@ -59,6 +73,7 @@ try {
   if (as) { copyFileSync(dir + '/save.json', `${saves}/${as}.json`); console.log(`saved snapshot ${as}`); }
   await game.page.screenshot({ path: dir + '/last.png' });
 } finally {
+  if (recorder) { recorder.stdin?.write('q'); await new Promise((r) => recorder!.on('close', r)); console.log(`recorded ${record}`); }
   await game.close();
   if (fps && !flag('frames-only')) console.log(`video ${dir}/video.mp4: ${makeVideo([frames], dir + '/video.mp4', fps)} frames`);
 }

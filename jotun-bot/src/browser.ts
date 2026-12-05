@@ -39,8 +39,12 @@ export interface Game {
   close(): Promise<void>;
 }
 
-export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string; video?: { dir: string; fps: number } }): Promise<Game> {
-  const browser = await chromium.launch({ headless: !opts.headed });
+export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: boolean; savePath: string; video?: { dir: string; fps: number }; realtime?: boolean }): Promise<Game> {
+  // realtime: a visible browser (on $DISPLAY) running on its own clock with sound, as a person would play,
+  // so the screen and sound card can be recorded (src/record.ts). The bot then reacts in real time.
+  const browser = await chromium.launch({ headless: !opts.headed && !opts.realtime,
+    args: opts.realtime ? ['--autoplay-policy=no-user-gesture-required', '--window-position=0,0',
+      `--window-size=${cfg.game.viewport.width},${cfg.game.viewport.height + 140}`] : [] });
   const ctx = await browser.newContext({ viewport: cfg.game.viewport });
 
   // 1. Find the current game URL behind the password page.
@@ -100,7 +104,7 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   });
 
   const page = await ctx.newPage();
-  await page.clock.install();
+  if (!opts.realtime) await page.clock.install();
   await page.goto(gameUrl, { waitUntil: 'load' });
   // opts.video {dir, fps}: one frame per 1/fps of the game's own clock (J.time), named by game time
   // (index = seconds x fps), so frames of runs branched from each other's saves can be joined (src/video.ts).
@@ -108,6 +112,7 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   let nextT = -1;
   if (video) mkdirSync(video.dir, { recursive: true });
   const step = async (ms: number) => {
+    if (opts.realtime) return new Promise<void>((r) => setTimeout(r, ms));
     if (!video) return page.clock.runFor(ms);
     const chunk = 1000 / video.fps / 2;
     while (ms > 0) {

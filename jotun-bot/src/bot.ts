@@ -328,7 +328,11 @@ export class Bot {
     const variants = (this.cfg.retry?.variants ?? []) as Record<string, any>[];
     if (!variants.length) return this.attemptLair(p);
     await this.goRealm(p.realm);
-    const save = await this.game.snapshot(), base = this.cfg.tactics;
+    // tacticsByRealm: {"1": {...}} overrides tactics in that realm (early realms want other fighting than late ones).
+    const all = this.cfg.tactics, realmT = this.cfg.tacticsByRealm?.[ORDER.indexOf(p.realm) + 1] ?? {};
+    const save = await this.game.snapshot(), base = { ...all, ...realmT };
+    this.cfg.tactics = base;
+    try {
     for (let k = 0; ; k++) {
       const done = await this.attemptLair(p);
       this.cfg.tactics = base;
@@ -341,6 +345,7 @@ export class Bot {
       await this.start();
       this.cfg.tactics = { ...base, ...variants[k] };
     }
+    } finally { this.cfg.tactics = all; }
   }
   private lastDied = false;
 
@@ -482,7 +487,8 @@ export class Bot {
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) {
-        if (await this.clearLair(p)) { if (this.cfg.upgrades.shopBetweenLairs) await this.shop(); continue; }
+        // No shopping after a realm's last lair: play() shops before the next realm, and after realm 9 the game is over.
+        if (await this.clearLair(p)) { if (this.cfg.upgrades.shopBetweenLairs && p !== lairs[lairs.length - 1]) await this.shop(); continue; }
         // A single death is usually bad luck: retry at once. A second death means we are too weak: grind first.
         failed = true;
         const n = (this.deaths.get(p.i) || 0) + 1; this.deaths.set(p.i, n);

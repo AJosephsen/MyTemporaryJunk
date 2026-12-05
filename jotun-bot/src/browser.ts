@@ -44,14 +44,20 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   const ctx = await browser.newContext({ viewport: cfg.game.viewport });
 
   // 1. Find the current game URL behind the password page.
+  // The page sometimes fails to load when many runs start at once: try a few times.
   const gate = await ctx.newPage();
-  await gate.goto(cfg.game.pageUrl, { waitUntil: 'networkidle' });
-  if (await gate.$('input[type=password]')) {
-    await gate.fill('input[type=password]', cfg.game.password);
-    await Promise.all([gate.waitForNavigation({ waitUntil: 'networkidle' }), gate.click('button:has-text("Submit")')]);
+  let m: RegExpMatchArray | null = null;
+  for (let attempt = 0; attempt < 5 && !m; attempt++) {
+    try {
+      await gate.goto(cfg.game.pageUrl, { waitUntil: 'networkidle' });
+      if (await gate.$('input[type=password]')) {
+        await gate.fill('input[type=password]', cfg.game.password);
+        await Promise.all([gate.waitForNavigation({ waitUntil: 'networkidle' }), gate.click('button:has-text("Submit")')]);
+      }
+      m = (await gate.content()).match(/https:\/\/html-classic\.itch\.zone\/html\/[^"'\s&]+\/index\.html/);
+    } catch { /* retry */ }
+    if (!m) await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
   }
-  const html = await gate.content();
-  const m = html.match(/https:\/\/html-classic\.itch\.zone\/html\/[^"'\s&]+\/index\.html/);
   if (!m) throw new Error('Could not find the game URL on the itch.io page (wrong password?)');
   const gameUrl = m[0];
   await gate.close();

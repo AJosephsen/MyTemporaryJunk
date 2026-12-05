@@ -572,7 +572,9 @@ export class Bot {
         await this.keys(this.arrows(x.toAltar.dx, x.toAltar.dy, 0.1)); await this.step(50);
       }
       await this.keys(new Set());
-      for (let k = 0; k < n; k++) { await this.tap('Space'); await this.step(300); }
+      // One level per key press, no cooldown in the game: tap quickly, and check the level really went up.
+      const stat = s.places[i].stat!, want = (await this.state()).levels[stat] + n;
+      for (let k = 0; k < n + 5 && (await this.state()).levels[stat] < want; k++) { await this.tap('Space'); await this.step(40); }
       s = await this.state();
       this.log('buy', { stat: p.name, times: n, levels: s.levels, gold: s.gold, time: clock(s.time) });
       await this.leave();

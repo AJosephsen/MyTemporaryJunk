@@ -17,7 +17,8 @@
     "tournament": "node --experimental-strip-types --no-warnings src/tournament.ts",
     "beam": "node --experimental-strip-types --no-warnings src/beam.ts",
     "best": "node --experimental-strip-types --no-warnings src/best.ts",
-    "variants": "node --experimental-strip-types --no-warnings src/variants.ts"
+    "variants": "node --experimental-strip-types --no-warnings src/variants.ts",
+    "victory": "node --experimental-strip-types --no-warnings src/victory.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

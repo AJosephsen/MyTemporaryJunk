@@ -9,7 +9,7 @@ npm run play -- --fresh --fast --until 3   # new game, realms 1-3, no drawing (a
 npm run play -- --until 9 --headed          # continue from state/save.json in a visible browser
 npm run play -- --fast --from realm2 --until 3   # start from the snapshot taken when realm 2 was cleared
 npm run saves                         # list snapshots
-npm run plan -- --multi 2             # damage and Strength/Fury needed per realm to match the record (needs state/places.jsonl from: npm run play -- places)
+npm run plan -- --multi 2             # damage and Strength/Fury needed per realm to match the record (needs state/places.jsonl: npm run -s places -- --fast --from realm4 | grep '^{' > state/places.jsonl)
 npm run play -- --fast --strategy sword --from realm4 --until 5   # strategies/sword.json over config.json, own folder state/sword
 npm run check                         # type check
 ```

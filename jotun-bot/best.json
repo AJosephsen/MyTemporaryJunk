@@ -58,10 +58,10 @@
     "from": "esc-realm3"
   },
   "5": {
-    "strategy": "trip15",
-    "seconds": 155,
-    "goldEarned": 5311,
-    "score": 66,
+    "strategy": "v-str",
+    "seconds": 146,
+    "goldEarned": 5976,
+    "score": 46,
     "settings": {
       "upgrades": {
         "tripSec": 15,
@@ -69,20 +69,24 @@
           "7": {
             "Movement": 10
           }
-        }
+        },
+        "focus": 1
       },
       "model": {
         "bias": {
           "Movement": 8,
-          "Strength": 6,
+          "Strength": 12,
           "Fury": 1,
           "Length": 0.3,
           "Luck": 0.3
         }
+      },
+      "tactics": {
+        "groupAim": 1
       }
     },
     "date": "2026-12-05",
-    "from": "esc-realm4"
+    "from": "var-realm4"
   },
   "6": {
     "strategy": "full-focus-group",

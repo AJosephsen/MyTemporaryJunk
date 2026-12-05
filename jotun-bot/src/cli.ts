@@ -48,7 +48,7 @@ if (record) {
   const box = await game.page.evaluate(() => ({ x: window.screenX + (window.outerWidth - window.innerWidth) / 2,
     y: window.screenY + window.outerHeight - window.innerHeight, w: window.innerWidth, h: window.innerHeight }));
   const even = (v: number) => Math.round(v / 2) * 2;
-  recorder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-framerate', '60', '-video_size', `${even(box.w)}x${even(box.h)}`,
+  recorder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-draw_mouse', '0', '-framerate', '60', '-video_size', `${even(box.w)}x${even(box.h)}`,
     '-i', `${process.env.DISPLAY}+${Math.round(box.x)},${Math.round(box.y)}`, '-f', 'pulse', '-i', 'default',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', record], { stdio: ['pipe', 'inherit', 'inherit'] });
   console.log(`recording ${record} (screen ${JSON.stringify(box)})`);

@@ -6,8 +6,8 @@
 // Results: state/tournament.jsonl (one line per strategy and realm) and the printed table.
 import { spawn } from 'node:child_process';
 import { makeVideo } from './video.ts';
-import { offerBest } from './best.ts';
-import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { offerBest, loadBest } from './best.ts';
+import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
 const args = process.argv.slice(2);
@@ -50,6 +50,13 @@ const run = (k: number, s: string) => new Promise<any>((done) => {
 });
 
 for (; realm <= to; realm++) {
+  // --from-best: every realm starts from the end of the best recorded previous realm (best.json), not from this
+  // tournament's own winner.
+  if (opt('from-best', '') && realm > 1) {
+    const b = loadBest()[realm - 1];
+    if (!b?.save || !b.end) { console.log(`no recorded save for the best realm ${realm - 1}`); break; }
+    from = `best-realm${realm - 1}`; writeFileSync(`${root}state/saves/${from}.json`, b.save); prev = b.end;
+  }
   console.log(`== realm ${realm} from ${from || 'a new game'} (record ${splits[realm - 1]})`);
   // --goal "8=1267": replay realm 8 (up to --rounds times) until a clear by 21:07 game time; keep the best of all rounds.
   const goal = Object.fromEntries(opt('goal', '').split(',').filter(Boolean).map((g) => g.split('=').map(Number)));
@@ -76,7 +83,7 @@ for (; realm <= to; realm++) {
   if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }
   // Every clear is a candidate for the best of this realm (best.json), judged by what this realm alone took.
   if (prev) for (const r of rs.filter((r) => r.cleared))
-    if (offerBest(realm, r.strategy, r.seconds - prev.seconds, r.wealth - prev.wealth, from || 'new game')) console.log(`new best for realm ${realm}: ${r.strategy}`);
+    if (offerBest(realm, r.strategy, r.seconds - prev.seconds, r.wealth - prev.wealth, from || 'new game', { seconds: r.seconds, wealth: r.wealth }, r.save)) console.log(`new best for realm ${realm}: ${r.strategy}`);
   prev = { seconds: best.seconds, wealth: best.wealth };
   from = `${opt('tag', 'tour')}-realm${realm}`;   // --tag NAME: separate save names for a second tournament
   // Also keep every winner as tour-realmK-<score>: runs vary a lot, and a later tournament overwrites tour-realmK.

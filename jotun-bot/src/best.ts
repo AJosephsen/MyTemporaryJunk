@@ -9,7 +9,9 @@ const sec = (t: string) => t.split(':').reduce((a, x) => a * 60 + +x, 0);
 const cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
 const splits = (cfg.target.splits as string[]).map(sec), gold = cfg.target.gold as number[];
 export const goldPerSec = (k: number) => { k = Math.min(k, 9); return (gold[k - 1] - (k > 1 ? gold[k - 2] : 0)) / (splits[k - 1] - (k > 1 ? splits[k - 2] : 0)); };
-export type Best = { strategy: string; seconds: number; goldEarned: number; score: number; settings: any; date: string; from: string };
+// end: game seconds and wealth at the end of the realm, save: the game's save string there (the start of the next realm's experiments).
+export type Best = { strategy: string; seconds: number; goldEarned: number; score: number; settings: any; date: string; from: string;
+  end?: { seconds: number; wealth: number }; save?: string };
 
 export const loadBest = (): Record<string, Best> => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 const merge = (a: any, b: any): any => {
@@ -26,10 +28,11 @@ export function settingsFor(strategy: string, k: number) {
   return o;
 }
 /** Record a realm result; returns true when it is the new best for that realm. */
-export function offerBest(k: number, strategy: string, seconds: number, goldEarned: number, from: string) {
+export function offerBest(k: number, strategy: string, seconds: number, goldEarned: number, from: string, end?: { seconds: number; wealth: number }, savePath?: string) {
   const best = loadBest(), score = k >= 9 ? seconds : seconds - goldEarned / goldPerSec(k + 1);
   if (best[k] && best[k].score <= score) return false;
-  best[k] = { strategy, seconds, goldEarned, score: Math.round(score), settings: settingsFor(strategy, k), date: new Date().toISOString().slice(0, 10), from };
+  best[k] = { strategy, seconds, goldEarned, score: Math.round(score), settings: settingsFor(strategy, k), date: new Date().toISOString().slice(0, 10), from,
+    end, save: savePath && existsSync(savePath) ? readFileSync(savePath, 'utf8') : undefined };
   writeFileSync(file, JSON.stringify(best, null, 2) + '\n');
   return true;
 }

@@ -67,8 +67,8 @@ export class Bot {
     if (s.mode < MODE.lair) return;
     // Escape leaves a lair or temple at once (no walk to the edge).
     // A short tap: held longer, the same key would also take the hero off the realm map.
-    await this.keys(new Set()); await this.tap('Escape');
-    await this.waitFor((s) => s.mode < MODE.lair, 8000);
+    await this.keys(new Set());
+    for (let k = 0; k < 4; k++) { await this.tap('Escape'); if (await this.waitFor((s) => s.mode < MODE.lair, 2000)) break; }
     // Clicks are ignored while the camera zooms out, so wait for the realm view (zoom about 3).
     await this.waitFor((s) => s.zoom < 3.2, 5000);
   }
@@ -79,8 +79,14 @@ export class Bot {
     if (s.zoom > 1.5 && s.realm === grid) return;
     if (s.zoom > 1.5) {
       // Escape leaves the realm for the world map.
-      await this.keys(new Set()); await this.tap('Escape');
-      await this.waitFor((s) => s.zoom < 1.5, 10000);
+      // Escape is ignored while the camera still zooms in on the realm: wait for it, and try again if needed.
+      await this.keys(new Set());
+      for (let k = 0; k < 4; k++) {
+        await this.waitFor((s) => s.zoom > 2.9 || s.zoom < 1.5, 3000);
+        if ((await this.state()).zoom < 1.5) break;
+        await this.tap('Escape');
+        if (await this.waitFor((s) => s.zoom < 1.5, 3000)) break;
+      }
       await this.keys(new Set());
       await this.waitFor((s) => s.zoom < 1.05, 3000);
     }

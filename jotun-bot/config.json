@@ -11,7 +11,19 @@
       "0:16:34",
       "0:20:43",
       "0:24:43"
-    ]
+    ],
+    "gold": [
+      217,
+      875,
+      1859,
+      3767,
+      8418,
+      21376,
+      45129,
+      114192,
+      231844
+    ],
+    "finalStats": "Strength 56, Health 1, Movement 15, Length 18, Fury 30, Luck 11, Heal 1 (shown as level + 1); 3044 gold left"
   },
   "game": {
     "pageUrl": "https://onelifeleft.itch.io/rpg",
@@ -107,7 +119,7 @@
       {
         "name": "careful-look",
         "dodgeMargin": 0.4,
-        "planSec": 1.0
+        "planSec": 1
       },
       {
         "name": "orbit",
@@ -122,7 +134,7 @@
       {
         "name": "very-careful",
         "dodgeMargin": 0.7,
-        "planSec": 1.0,
+        "planSec": 1,
         "lowHpCaution": 3
       }
     ]

@@ -18,7 +18,7 @@ const HOOK = `;window.__jotun={state(){
   const r=15*O(),[hx,hy]=G(J.x,J.y),rel=e=>{const[x,y]=G(e.x,e.y);return{dx:(x-hx)/r,dy:(y-hy)/r,sx:x,sy:y}};
   return{mode:J.H,zoom:W.zoom,gold:J.N,levels:J.j.slice(),stats:A.map(a=>a[0]),eff:A.map((a,i)=>F(i)),hp:J.t,maxHp:J.i,dir:J.dir,
     realm:J.T,hero:{sx:hx,sy:hy},tile:r,time:J.time,splits:o3.map(s=>s&&s[0]),altar:!!Z,toAltar:J.H>=3&&X()&&J.L?(()=>{const[a,b]=a0(),[c,d]=d3(J.L,0);return{dx:(c-a)/r,dy:(d-b)/r}})():null,
-    monsters:z.filter(e=>e instanceof H2&&e.t>0).map(e=>({name:e.name,level:e.level,hp:e.t,maxHp:e.i,size:e.size,...rel(e)})),
+    monsters:z.filter(e=>e instanceof H2&&e.t>0).map(e=>({name:e.name,level:e.level,hp:e.t,maxHp:e.i,size:e.size,shoots:!!e.b0,...rel(e)})),
     dying:z.filter(e=>e instanceof H2&&e.t<=0).length,
     bullets:z.filter(e=>e instanceof x2).map(e=>({vx:e.v0,vy:e.w0,size:e.size,wait:e.wait,...rel(e)})),
     bags:z.filter(e=>e instanceof N0).map(e=>({value:e.a0,...rel(e)})),

@@ -30,8 +30,10 @@
     "allowTurn": 1,
     "lairTimeoutMs": 120000,
     "lowHpCaution": 1.5,
-    "bulletLookahead": 4,
-    "bulletMargin": 0.2
+    "bulletLookahead": 8,
+    "bulletMargin": 0.4,
+    "edgeTiles": 1,
+    "strafe": 1
   },
   "upgrades": {
     "note": "Buys the level that raises estimated gold per minute the most per gold spent (see model), but only when at least minBuys levels can be bought (minPerTemple per temple visited); after a failed lair it buys whatever it can.",

@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { saveGame, type Config, type Game } from './browser.ts';
 
 export interface Thing { dx: number; dy: number; sx: number; sy: number }
-export interface Monster extends Thing { name: string; level: number; hp: number; maxHp: number; size: number }
+export interface Monster extends Thing { name: string; level: number; hp: number; maxHp: number; size: number; shoots: boolean }
 export interface Place { i: number; realm: number; found: boolean; cleared: boolean; temple: boolean; home: boolean; level?: number; stat?: number; name?: string; sx: number; sy: number }
 export interface State {
   mode: number; zoom: number; gold: number; levels: number[]; stats: string[]; eff: number[]; hp: number; maxHp: number; dir: number;
@@ -118,7 +118,7 @@ export class Bot {
       const s = await this.state();
       if (s.mode !== MODE.lair) {
         await this.keys(new Set());
-        if (prev) this.log('death', { hp: Math.round(prev.hp), maxHp: prev.maxHp, held: [...lastKeys],
+        if (prev) this.log(prev && prev.hp > 0 ? 'walked-out' : 'death', { hp: Math.round(prev.hp), maxHp: prev.maxHp, held: [...lastKeys],
           near: prev.monsters.filter((m) => Math.hypot(m.dx, m.dy) < 2.5).map((m) => `${m.name} L${m.level} s${m.size.toFixed(1)} @${m.dx.toFixed(2)},${m.dy.toFixed(2)}`),
           bullets: prev.bullets.map((b) => `@${b.dx.toFixed(2)},${b.dy.toFixed(2)} v${b.vx.toFixed(2)},${b.vy.toFixed(2)} s${b.size.toFixed(1)}`) });
         return { died: true, ms };
@@ -137,6 +137,12 @@ export class Bot {
         const side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }
         let mx = m.dx - side * strike, my = m.dy;
+        // Shooters aim at where we are: keep sliding up and down within sword reach of the target.
+        if (t.strafe && s.monsters.some((o) => o.shoots)) {
+          const band = Math.max(0.1, 0.3 * m.size + 0.15 * L - t.reachMargin) * t.strafe;
+          if (Math.abs(m.dy + this.strafeDir * band) < t.deadZone * 1.5 || this.room(s, 0, -this.strafeDir) < 1) this.strafeDir = -this.strafeDir;
+          my = m.dy + this.strafeDir * band;
+        }
         const margin = 1 + (t.lowHpCaution ?? 1) * (1 - s.hp / s.maxHp);
         // Dodge anything that is about to touch us and is not on the sword.
         for (const o of s.monsters) {
@@ -154,6 +160,9 @@ export class Bot {
         const [mx, my] = this.dodgeBullets(s, b.dx, b.dy);
         want = this.arrows(mx, my, 0.05);
       } else { await this.keys(new Set()); return { died: false, ms }; }
+      if (process.env.JOTUN_DEBUG && s.bullets.some((b) => Math.hypot(b.dx, b.dy) < 2))
+        this.log('dbg', { ms, hp: Math.round(s.hp), want: [...want], hero: [Math.round(s.hero.sx), Math.round(s.hero.sy)], tile: +s.tile.toFixed(1),
+          b: s.bullets.filter((b) => Math.hypot(b.dx, b.dy) < 2).map((b) => `${b.dx.toFixed(2)},${b.dy.toFixed(2)} v${b.vx.toFixed(2)},${b.vy.toFixed(2)} w${b.wait.toFixed(2)}`) });
       await this.keys(want); lastKeys = want;
       await this.step(every);
     }
@@ -162,19 +171,44 @@ export class Bot {
   }
 
   /** Step sideways out of the path of any bullet that would hit us within `tactics.bulletLookahead` tiles. */
+  private dodgeSide: { x: number; y: number; tick: number } | null = null;
+  private tick = 0;
+  private strafeDir = 1;
   dodgeBullets(s: State, mx: number, my: number): [number, number] {
     const t = this.cfg.tactics, ahead = t.bulletLookahead ?? 4;
+    this.tick++;
     for (const b of s.bullets) {
       const hx = -b.dx, hy = -b.dy;                       // hero relative to bullet
       const along = hx * b.vx + hy * b.vy;                // > 0: bullet is coming toward us
       if (along < -0.3 || along > ahead) continue;
-      let px = hx - along * b.vx, py = hy - along * b.vy; // closest-approach offset
+      const px = hx - along * b.vx, py = hy - along * b.vy; // closest-approach offset
       const miss = Math.hypot(px, py), hit = 0.3 * (b.size + 1) * 0.8 + (t.bulletMargin ?? 0.2);
       if (miss >= hit) continue;
-      if (miss < 1e-3) { px = -b.vy; py = b.vx; }         // dead on: pick a side
-      const n = Math.hypot(px, py), k = 4 * (1 - miss / hit) + 1;
-      mx = (px / n) * k; my = (py / n) * k;               // dodging wins over attacking
+      // Sideways direction: keep the side chosen in the last moments (flip-flopping keeps us on the line), else
+      // move further the way we are already off the line, else the side with more room before the lair's edge.
+      let sx = -b.vy, sy = b.vx;
+      const c = this.dodgeSide;
+      if (c && this.tick - c.tick < 8) { if (sx * c.x + sy * c.y < 0) { sx = -sx; sy = -sy; } }
+      else if (miss > 0.1) { if (sx * px + sy * py < 0) { sx = -sx; sy = -sy; } }
+      else if (this.room(s, sx, sy) < this.room(s, -sx, -sy)) { sx = -sx; sy = -sy; }
+      if (this.room(s, sx, sy) < 0.7) { sx = -sx; sy = -sy; } // no room that way: the edge exits the lair
+      this.dodgeSide = { x: sx, y: sy, tick: this.tick };
+      const k = 4 * (1 - miss / hit) + 1;
+      mx = sx * k; my = sy * k;                           // dodging wins over attacking
     }
+    return this.keepIn(s, mx, my);
+  }
+  /** Tiles of room from the hero to the screen edge (= lair edge) in direction (x, y). */
+  room(s: State, x: number, y: number) {
+    const { width: w, height: h } = this.cfg.game.viewport, n = Math.hypot(x, y) || 1;
+    const tx = x > 0 ? (w - s.hero.sx) : s.hero.sx, ty = y > 0 ? (h - s.hero.sy) : s.hero.sy;
+    return Math.min(Math.abs(x / n) > 0.1 ? tx / Math.abs(x / n) : 1e9, Math.abs(y / n) > 0.1 ? ty / Math.abs(y / n) : 1e9) / s.tile;
+  }
+  /** Walking off the screen leaves the lair: never move outward within `tactics.edgeTiles` of an edge. */
+  keepIn(s: State, mx: number, my: number): [number, number] {
+    const { width: w, height: h } = this.cfg.game.viewport, e = (this.cfg.tactics.edgeTiles ?? 1) * s.tile;
+    if (s.hero.sx < e && mx < 0 || s.hero.sx > w - e && mx > 0) mx = 0;
+    if (s.hero.sy < e && my < 0 || s.hero.sy > h - e && my > 0) my = 0;
     return [mx, my];
   }
 

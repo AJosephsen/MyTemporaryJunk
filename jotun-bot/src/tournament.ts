@@ -1,5 +1,5 @@
 // Realm by realm: play the next realm with several strategies in parallel from the same snapshot,
-// keep the fastest clear as state/saves/tour-realmK.json and continue from it.
+// keep the best clear (time, with gold counted as time saved later) as state/saves/tour-realmK.json and continue from it.
 // Usage: npm run tournament -- [--from SAVE] --realm K [--to 9] [--strategies a,b,c,d | --plan tournament.json]
 // Without --from the first realm starts from a new game. --plan: {"1": ["a","b"], ...} strategies per realm
 // (the first one listed is the best so far, the others are adjusted variants).
@@ -16,6 +16,11 @@ const plan = opt('plan', '') ? JSON.parse(readFileSync(root + opt('plan', ''), '
 const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
 let from = opt('from', ''), realm = +opt('realm', '1');
 const to = +opt('to', '9');
+const target = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target;
+const goldPerSec = (k: number) => {   // the record's gold per second in realm k (realm 9's rate after the last realm)
+  k = Math.min(k, 9); const g = target.gold as number[], t = splits.map(sec);
+  return (g[k - 1] - (k > 1 ? g[k - 2] : 0)) / (t[k - 1] - (k > 1 ? t[k - 2] : 0));
+};
 mkdirSync(root + 'state/runs', { recursive: true });
 
 const run = (k: number, s: string) => new Promise<any>((done) => {
@@ -36,10 +41,16 @@ const run = (k: number, s: string) => new Promise<any>((done) => {
 for (; realm <= to; realm++) {
   console.log(`== realm ${realm} from ${from || 'a new game'} (record ${splits[realm - 1]})`);
   const rs = await Promise.all((plan?.[realm] ?? strategies).map((s) => run(realm, s)));
-  rs.sort((a, b) => a.seconds - b.seconds);
+  // Gold is future damage: score = seconds - wealth / (the record's gold per second in the next realm).
+  // Wealth = gold held + gold spent on upgrades (level n of a stat costs 100 n).
+  for (const r of rs) {
+    r.wealth = r.gold + (r.levels ?? []).reduce((a: number, n: number) => a + 50 * n * (n + 1), 0);
+    r.score = r.seconds - r.wealth / goldPerSec(realm + 1);
+  }
+  rs.sort((a, b) => a.score - b.score);
   for (const r of rs) {
     appendFileSync(root + 'state/tournament.jsonl', JSON.stringify({ from, ...r }) + '\n');
-    console.log(`realm ${realm} ${r.strategy.padEnd(14)} ${r.cleared ? r.time : 'not cleared'} deaths=${r.deaths} gold=${r.gold} levels=${JSON.stringify(r.levels)}`);
+    console.log(`realm ${realm} ${r.strategy.padEnd(14)} ${r.cleared ? r.time : 'not cleared'} deaths=${r.deaths} wealth=${r.wealth} score=${Math.round(r.score)} gold=${r.gold} levels=${JSON.stringify(r.levels)}`);
   }
   const best = rs[0];
   if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }

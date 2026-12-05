@@ -139,6 +139,7 @@ export class Bot {
     const t = this.cfg.tactics, every = this.cfg.game.decideEveryMs;
     let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>(), shot = false;
     let hpLow = Infinity, lastProgress = 0;
+    let bagChase = { n: Infinity, best: Infinity, since: 0 };
     for (; ms < t.lairTimeoutMs; ms += every) {
       const s = await this.state();
       if (s.mode !== MODE.lair || s.hp <= 0) {
@@ -237,8 +238,16 @@ export class Bot {
       } else if (s.dying) {
         want = new Set(); // bags appear when the death animation ends
       } else if (s.bags.length) {
-        const b = [...s.bags].sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0];
-        if (t.planner) want = this.plan(s, b.dx, b.dy);
+        // A bag can land where the hero cannot reach it. Progress = a bag picked up or the nearest one closer;
+        // after 3 s without progress the remaining bags are given up (the lair is already cleared).
+        const b = [...s.bags].sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0], d = Math.hypot(b.dx, b.dy);
+        if (s.bags.length < bagChase.n || d < bagChase.best - 0.05) bagChase = { n: s.bags.length, best: d, since: ms };
+        else if (ms - bagChase.since > 3000) {
+          this.log('bags-given-up', { bags: s.bags.length, gold: s.bags.reduce((a, x) => a + x.value, 0), dist: +d.toFixed(2) });
+          await this.keys(new Set()); return { died: false, ms };
+        }
+        // The planner keeps off the room's edge, where bags often land: walk straight when nothing is flying.
+        if (t.planner && s.bullets.length) want = this.plan(s, b.dx, b.dy);
         else { const [mx, my] = this.dodgeBullets(s, b.dx, b.dy); want = this.arrows(mx, my, 0.05); }
       } else { await this.keys(new Set()); return { died: false, ms }; }
       if (process.env.JOTUN_DEBUG && s.bullets.some((b) => Math.hypot(b.dx, b.dy) < 2))

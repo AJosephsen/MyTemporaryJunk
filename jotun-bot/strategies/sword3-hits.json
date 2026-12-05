@@ -1,0 +1,11 @@
+{
+  "note": "Length valued 3x (Movement 8x stays), planner rewards monsters in reach",
+  "model": {
+    "bias": {
+      "Length": 3
+    }
+  },
+  "tactics": {
+    "hitWeight": 1
+  }
+}

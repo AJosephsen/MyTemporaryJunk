@@ -9,6 +9,7 @@ npm run play -- --fresh --fast --until 3   # new game, realms 1-3, no drawing (a
 npm run play -- --until 9 --headed          # continue from state/save.json in a visible browser
 npm run play -- --fast --from realm2 --until 3   # start from the snapshot taken when realm 2 was cleared
 npm run saves                         # list snapshots
+npm run play -- --fast --strategy sword --from realm4 --until 5   # strategies/sword.json over config.json, own folder state/sword
 npm run check                         # type check
 ```
 
@@ -16,7 +17,8 @@ npm run check                         # type check
 
 | File | Purpose |
 |---|---|
-| `config.json` | Target splits, tactics and upgrade weights: the knobs to adjust |
+| `config.json` | Target splits, tactics and the upgrade model: the knobs to adjust |
+| `strategies/*.json` | Variations merged over `config.json` with `--strategy NAME` (for example `model.bias` per stat) |
 | `src/browser.ts` | Opens the itch.io page, finds the game build, fixes the seed, restores saves, adds a read-only state hook |
 | `src/bot.ts` | Fight tactic, navigation, shopping and the play loop |
 | `src/cli.ts` | Command line |

@@ -303,7 +303,8 @@ export class Bot {
       const now = this.goldPerMin(s, lv);
       const opts = open.map((p) => {
         const cost = (lv[p.stat!] + 1) * 100, next = lv.slice(); next[p.stat!]++;
-        return { p, cost, score: (this.goldPerMin(s, next) / now - 1) / cost };
+        const bias = this.cfg.model.bias?.[s.stats[p.stat!]] ?? 1; // strategy knob: favour or avoid a stat
+        return { p, cost, score: bias * (this.goldPerMin(s, next) / now - 1) / cost };
       })
         .filter((o) => o.score > 0 && o.cost <= gold).sort((a, b) => b.score - a.score);
       if (!opts.length) break;

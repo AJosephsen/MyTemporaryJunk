@@ -1,0 +1,8 @@
+{
+  "note": "Length counted three times as valuable",
+  "model": {
+    "bias": {
+      "Length": 3
+    }
+  }
+}

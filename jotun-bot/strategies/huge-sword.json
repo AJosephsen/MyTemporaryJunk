@@ -1,0 +1,8 @@
+{
+  "note": "Length first whenever it is for sale",
+  "model": {
+    "bias": {
+      "Length": 20
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // Usage: node --experimental-strip-types src/cli.ts <play|state|saves> [--until N] [--headed] [--fresh] [--fast]
-//        [--from NAME] [--save-as NAME]
+//        [--from NAME] [--save-as NAME] [--strategy NAME]
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
 import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
@@ -9,16 +9,26 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(`--${n}`);
 const opt = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const root = new URL('..', import.meta.url).pathname;
-const cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
-const dir = root + 'state';
+// --strategy NAME: strategies/NAME.json is merged over config.json and the run gets its own folder state/NAME,
+// so several strategies can run side by side.
+const merge = (a: any, b: any): any => {
+  if (typeof a !== 'object' || typeof b !== 'object' || Array.isArray(b) || !a) return b;
+  const o = { ...a }; for (const k of Object.keys(b)) o[k] = merge(a[k], b[k]); return o;
+};
+const strategy = opt('strategy', '');
+let cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
+if (strategy) cfg = merge(cfg, JSON.parse(readFileSync(`${root}strategies/${strategy}.json`, 'utf8')));
+const dir = root + 'state' + (strategy ? '/' + strategy : '');
 const saves = dir + '/saves';
 mkdirSync(saves, { recursive: true });
 if (args[0] === 'saves') { for (const f of readdirSync(saves).sort()) console.log(f.replace(/\.json$/, '')); process.exit(0); }
 if (flag('fresh') && existsSync(dir + '/save.json')) rmSync(dir + '/save.json');
 const from = opt('from', '');
 if (from) {
-  if (!existsSync(`${saves}/${from}.json`)) throw new Error(`No snapshot ${from}; see: npm run saves`);
-  copyFileSync(`${saves}/${from}.json`, dir + '/save.json');
+  // A strategy's own snapshots first, then the shared ones in state/saves.
+  const src = [`${saves}/${from}.json`, `${root}state/saves/${from}.json`].find((f) => existsSync(f));
+  if (!src) throw new Error(`No snapshot ${from}; see: npm run saves`);
+  copyFileSync(src, dir + '/save.json');
 }
 
 const game = await startGame(cfg, { headed: flag('headed'), fast: flag('fast'), savePath: dir + '/save.json' });

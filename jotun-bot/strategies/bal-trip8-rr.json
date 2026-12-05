@@ -1,0 +1,26 @@
+{
+  "note": "damage by the model, shop when it saves 8 s, re-enter a lair up to 3 times for a better spawn",
+  "upgrades": {
+    "tripSec": 8,
+    "minLevels": {
+      "7": {
+        "Movement": 10
+      }
+    }
+  },
+  "model": {
+    "bias": {
+      "Movement": 8,
+      "Strength": 1,
+      "Fury": 1,
+      "Length": 0.3,
+      "Luck": 0.3
+    }
+  },
+  "tactics": {
+    "reroll": {
+      "tries": 3,
+      "factor": 1
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "note": "gold model without stat biases (game formulas: damage = Strength x Fury, Luck = more bags), re-enter a lair up to 3 times for a better spawn",
+  "upgrades": {
+    "minGain": 0.4,
+    "minLevels": {
+      "7": {
+        "Movement": 10
+      }
+    }
+  },
+  "model": {
+    "bias": {
+      "Movement": 8
+    }
+  },
+  "tactics": {
+    "reroll": {
+      "tries": 3,
+      "factor": 1
+    }
+  }
+}

@@ -353,7 +353,19 @@ export class Bot {
     const realm = ORDER.indexOf(p.realm) + 1, n = ++this.lairCount;
     this.shotPath = `${this.dir}/shots/${String(n).padStart(3, '0')}-realm${realm}-level${p.level}.png`;
     await this.enter(p);
-    const inside = await this.state(), t1 = inside.time;
+    let inside = await this.state();
+    // Re-entering a lair spawns new monsters (Escape + enter costs about 2 s). tactics.reroll {tries, factor}:
+    // re-enter while the spawn's expected gold per monster HP is below factor x the median seen in this realm.
+    const rr = this.cfg.tactics.reroll;
+    for (let k = 0; rr && k < rr.tries && inside.monsters.length; k++) {
+      const v = this.spawnValue(inside), seen = (this.spawns[realm] ??= []);
+      seen.push(v);
+      const med = seen.slice().sort((a, b) => a - b)[Math.floor(seen.length / 2)];
+      if (seen.length < 3 || v >= med * (rr.factor ?? 1)) break;
+      this.log('reroll', { realm, level: p.level, value: +v.toFixed(3), median: +med.toFixed(3) });
+      await this.leave(); await this.enter(p); inside = await this.state();
+    }
+    const t1 = inside.time;
     const r = await this.fight();
     const after = await this.state();
     await this.leave();
@@ -413,6 +425,16 @@ export class Bot {
   // ---------- shopping ----------
   /** Estimated gold per minute (relative units) with the given stat levels; see `model` in config.json. */
   private secPerLevel = 0;
+  private spawns: Record<number, number[]> = {};
+  /** Expected gold per monster HP of a spawn, from the game's rules: a bag is worth round(7 L / sqrt(1 + L/200)) for a
+   *  level-L monster; every monster but the last drops one with chance 1 - 0.5^luck, the last drops 5 + luck + 0..5. */
+  spawnValue(s: State) {
+    const A = this.cfg.stats as [string, number, number][], luck = A[5][1] + A[5][2] * s.levels[5];
+    const bag = (L: number) => Math.round(7 * L / Math.sqrt(1 + L / 200));
+    const lv = s.monsters.map((m) => m.level).sort((a, b) => b - a);
+    const gold = lv.slice(1).reduce((a, L) => a + (1 - 0.5 ** luck) * bag(L), 0) + (7 + luck) * bag(lv[0]);
+    return gold / s.monsters.reduce((a, m) => a + m.maxHp, 0);
+  }
   /** Damage per second relative to no upgrades: Strength x Fury x Length^lengthExp. */
   dps(lv: number[]) {
     const A = this.cfg.stats as [string, number, number][], e = (i: number) => (A[i][1] + A[i][2] * lv[i]) / A[i][1];

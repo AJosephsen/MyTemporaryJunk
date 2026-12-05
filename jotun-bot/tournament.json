@@ -1,1 +1,56 @@
-{"1":["early-aggr","e-trip15","early-noplan","s-aggr-str"],"2":["early-aggr","e-trip15","early-noplan","s-aggr-str"],"3":["early-aggr","e-trip15","early-noplan","s-aggr-str"],"4":["early-aggr","e-trip15","early-noplan","s-aggr-str"],"5":["trip15","d-str","exact","s-aggr-str"],"6":["exact","trip8","d-str","t-plan-str"],"7":["exact","d-str-noshop","trip15","luck-trip8"],"8":["t-shop40-move8","t-shop40-move8#b","bal-shop40","exact"],"9":["bal-trip8","bal-shop40","t-shop40-move8","trip8"]}
+{
+  "1": [
+    "early-aggr",
+    "e-trip15",
+    "early-noplan",
+    "s-aggr-str"
+  ],
+  "2": [
+    "early-aggr",
+    "e-trip15",
+    "early-noplan",
+    "s-aggr-str"
+  ],
+  "3": [
+    "early-aggr",
+    "e-trip15",
+    "early-noplan",
+    "s-aggr-str"
+  ],
+  "4": [
+    "early-aggr",
+    "e-trip15",
+    "early-noplan",
+    "s-aggr-str"
+  ],
+  "5": [
+    "trip15",
+    "trip15-rr",
+    "exact",
+    "exact-rr"
+  ],
+  "6": [
+    "exact",
+    "exact-rr",
+    "trip8",
+    "d-str"
+  ],
+  "7": [
+    "exact",
+    "exact-rr",
+    "d-str-noshop",
+    "d-str-noshop-rr"
+  ],
+  "8": [
+    "t-shop40-move8",
+    "t-shop40-move8-rr",
+    "bal-shop40",
+    "bal-shop40-rr"
+  ],
+  "9": [
+    "bal-trip8",
+    "bal-trip8-rr",
+    "t-shop40-move8",
+    "t-shop40-move8-rr"
+  ]
+}

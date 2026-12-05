@@ -41,7 +41,7 @@
     "dodgeMargin": 0.3,
     "deadZone": 0.08,
     "allowTurn": 1,
-    "lairTimeoutMs": 900000,
+    "lairTimeoutMs": 120000,
     "lowHpCaution": 1.5,
     "bulletLookahead": 8,
     "bulletMargin": 0.4,

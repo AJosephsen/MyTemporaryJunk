@@ -1,0 +1,34 @@
+{
+  "note": "realm 8 best settings, hardest lair first",
+  "byRealm": {
+    "8": {
+      "from": "v-group",
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        },
+        "lairOrder": "hard"
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 9
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    }
+  }
+}

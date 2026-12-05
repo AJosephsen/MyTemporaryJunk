@@ -174,7 +174,7 @@
         }
       },
       "tactics": {
-        "lairOrder": "level",
+        "lairOrder": "hard",
         "groupAim": 1
       }
     }

@@ -151,9 +151,28 @@ export class Bot {
         const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9)
           - (m.shoots ? t.shooterPriority ?? 0 : 0);
         const m = [...s.monsters].sort((a, b) => cost(a) - cost(b))[0], strike = reach(m);
-        const side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
-        if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }
+        let side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         let mx = m.dx - side * strike, my = m.dy;
+        // Group aim: a swing only hits on the facing side, so look for a safe standing spot (beside any monster, facing
+        // either way) that puts the most monsters inside the sword's reach; walking further costs a little.
+        if (t.groupAim) {
+          const inReach = (px: number, py: number, sd: number) => s.monsters.filter((o) => {
+            const r = 0.3 * o.size + 0.15 * L, x = (o.dx - px) * sd; return x > lo - r && x < hi + r && Math.abs(o.dy - py) < r;
+          }).length;
+          const safe = (px: number, py: number) => s.monsters.every((o) => Math.hypot(o.dx - px, o.dy - py) > 0.3 * (o.size + 1) + t.dodgeMargin + 0.3);
+          let best = { score: -Infinity, px: mx, py: my, sd: side };
+          for (const o of s.monsters) for (const sd of t.allowTurn ? [1, -1] : [1]) {
+            const r = 0.3 * o.size + 0.15 * L;
+            for (const d of [lo, (lo + hi) / 2, hi]) for (const k of [-0.6, 0, 0.6]) {
+              const px = o.dx - sd * d, py = o.dy + k * r;
+              if (!safe(px, py)) continue;
+              const score = inReach(px, py, sd) - (t.groupWalkCost ?? 0.15) * Math.hypot(px, py) + (sd === s.dir ? 0.1 : 0);
+              if (score > best.score) best = { score, px, py, sd };
+            }
+          }
+          if (best.score > -Infinity) { side = best.sd; mx = best.px; my = best.py; }
+        }
+        if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }
         // Bullets are aimed at where we are: while one is in flight keep sliding up and down within sword reach.
         if (t.strafe && s.bullets.some((b) => b.wait <= 0)) {
           const band = Math.max(0.1, 0.3 * m.size + 0.15 * L - t.reachMargin) * t.strafe;
@@ -178,7 +197,7 @@ export class Bot {
           const face = near.dx >= 0 ? 1 : -1;
           if (face !== s.dir && ms - lastTurn > 150) { await this.tap('Space'); lastTurn = ms; }
         }
-        if (t.planner) { mx = m.dx - side * strike; my = m.dy; want = this.plan(s, mx, my, side, lo, hi, L); }
+        if (t.planner) { if (!t.groupAim) { mx = m.dx - side * strike; my = m.dy; } want = this.plan(s, mx, my, side, lo, hi, L); }
         else {
           [mx, my] = this.dodgeBullets(s, mx, my, near ? [ax * 3, ay * 3] : null);
           want = this.arrows(mx, my, t.deadZone);

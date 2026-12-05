@@ -1,0 +1,11 @@
+{
+  "note": "group aim + Length valued 3x",
+  "tactics": {
+    "groupAim": 1
+  },
+  "model": {
+    "bias": {
+      "Length": 3
+    }
+  }
+}

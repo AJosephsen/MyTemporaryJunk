@@ -1,0 +1,6 @@
+{
+  "note": "group aim: stand where the most monsters are inside reach",
+  "tactics": {
+    "groupAim": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "jotun-bot",
+  "private": true,
+  "type": "module",
+  "description": "A bot that plays Jotun Sword (Js13kGames) in a lockstep headless browser.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "play": "node --experimental-strip-types --no-warnings src/cli.ts play",
+    "state": "node --experimental-strip-types --no-warnings src/cli.ts state",
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,10 +1,9 @@
 // Usage: node --experimental-strip-types src/cli.ts <play|state|saves|places> [--until N] [--headed] [--fresh] [--fast]
 //        [--from NAME] [--save-as NAME] [--strategy NAME] [--state FOLDER]
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
-import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
 import { makeVideo } from './video.ts';
-import { mixAudio } from './audio.ts';
 import { Bot, clock, ORDER } from './bot.ts';
 
 const args = process.argv.slice(2);
@@ -39,7 +38,7 @@ if (from) {
 const fps = +opt('video', '0'), frames = dir + '/frames';
 if (fps) rmSync(frames, { recursive: true, force: true });
 const game = await startGame(cfg, { headed: flag('headed'), fast: flag('fast') && !fps, savePath: dir + '/save.json',
-  video: fps ? { dir: frames, fps } : undefined, audio: !!fps });
+  video: fps ? { dir: frames, fps } : undefined });
 const bot = new Bot(game, cfg, dir);
 const wall = Date.now();
 try {
@@ -60,10 +59,6 @@ try {
   if (as) { copyFileSync(dir + '/save.json', `${saves}/${as}.json`); console.log(`saved snapshot ${as}`); }
   await game.page.screenshot({ path: dir + '/last.png' });
 } finally {
-  // The logged sounds (see browser.ts, opts.audio) for the video's sound track.
-  const snd = fps ? await game.sounds() : null;
-  if (snd) writeFileSync(dir + '/sounds.json', JSON.stringify(snd));
   await game.close();
-  if (fps && !flag('frames-only')) console.log(`video ${dir}/video.mp4: ${makeVideo([frames], dir + '/video.mp4', fps,
-    snd ? (a, b) => mixAudio(snd.sounds, snd.samples, a, b, dir + '/audio.wav') : undefined)} frames`);
+  if (fps && !flag('frames-only')) console.log(`video ${dir}/video.mp4: ${makeVideo([frames], dir + '/video.mp4', fps)} frames`);
 }

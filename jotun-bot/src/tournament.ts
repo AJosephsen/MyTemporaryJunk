@@ -55,6 +55,8 @@ for (; realm <= to; realm++) {
   const best = rs[0];
   if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }
   from = `tour-realm${realm}`;
+  // Also keep every winner as tour-realmK-<score>: runs vary a lot, and a later tournament overwrites tour-realmK.
   copyFileSync(best.save, `${root}state/saves/${from}.json`);
+  copyFileSync(best.save, `${root}state/saves/${from}-${Math.round(best.score)}.json`);
   console.log(`best realm ${realm}: ${best.strategy} ${best.time} (record ${splits[realm - 1]})`);
 }

@@ -3,15 +3,59 @@
   "byRealm": {
     "9": {
       "tactics": {
-        "lairOrder": "hard"
+        "lairOrder": "hard",
+        "keepLast": 2
       },
-      "why": "realm 9 median 235 s hardest first vs ~287 s easiest first (3 vs 8 runs)"
+      "why": "realm 9 median 235 s hardest first vs ~287 s easiest first (3 vs 8 runs); keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
     },
     "8": {
       "tactics": {
-        "lairOrder": "hard"
+        "lairOrder": "hard",
+        "keepLast": 2
       },
-      "why": "realm 8 median 232 s hardest first vs 268 s map order (3 vs 7 runs)"
+      "why": "realm 8 median 232 s hardest first vs 268 s map order (3 vs 7 runs); keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "1": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "2": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "3": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "4": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "5": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "6": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+    },
+    "7": {
+      "tactics": {
+        "keepLast": 2
+      },
+      "why": "keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
     }
   }
 }

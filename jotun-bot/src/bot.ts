@@ -9,7 +9,7 @@ export interface Place { i: number; realm: number; found: boolean; cleared: bool
 export interface State {
   mode: number; zoom: number; gold: number; levels: number[]; stats: string[]; eff: number[]; hp: number; maxHp: number; dir: number;
   realm: number; hero: { sx: number; sy: number }; tile: number; time: number; altar: boolean; toAltar: { dx: number; dy: number } | null; splits: (number | undefined)[];
-  monsters: Monster[]; bags: (Thing & { value: number })[]; places: Place[]; realms: { cleared: boolean; open: boolean }[];
+  monsters: Monster[]; dying: number; bullets: (Thing & { vx: number; vy: number; size: number; wait: number })[]; bags: (Thing & { value: number })[]; places: Place[]; realms: { cleared: boolean; open: boolean }[];
 }
 
 /** Realm play order as grid cells (0 = top-left, 8 = bottom-right). Realm k's temple sells stat k. */
@@ -65,7 +65,9 @@ export class Bot {
   async leave() {
     const s = await this.state();
     if (s.mode < MODE.lair) return;
-    await this.keys(new Set(['ArrowLeft']));
+    const { width: w, height: h } = this.cfg.game.viewport, x = s.hero.sx, y = s.hero.sy;
+    const edges: [number, string][] = [[x, 'ArrowLeft'], [w - x, 'ArrowRight'], [y, 'ArrowUp'], [h - y, 'ArrowDown']];
+    await this.keys(new Set([edges.sort((a, b) => a[0] - b[0])[0][1]]));
     await this.waitFor((s) => s.mode < MODE.lair, 8000);
     await this.keys(new Set());
     await this.step(300);
@@ -111,36 +113,69 @@ export class Bot {
   /** Fight until the lair is empty and the gold is picked up, or the hero dies. */
   async fight(): Promise<{ died: boolean; ms: number }> {
     const t = this.cfg.tactics, every = this.cfg.game.decideEveryMs;
-    let ms = 0, lastTurn = -1e9;
+    let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>();
     for (; ms < t.lairTimeoutMs; ms += every) {
       const s = await this.state();
-      if (s.mode !== MODE.lair) { await this.keys(new Set()); return { died: true, ms }; }
+      if (s.mode !== MODE.lair) {
+        await this.keys(new Set());
+        if (prev) this.log('death', { hp: Math.round(prev.hp), maxHp: prev.maxHp, held: [...lastKeys],
+          near: prev.monsters.filter((m) => Math.hypot(m.dx, m.dy) < 2.5).map((m) => `${m.name} L${m.level} s${m.size.toFixed(1)} @${m.dx.toFixed(2)},${m.dy.toFixed(2)}`),
+          bullets: prev.bullets.map((b) => `@${b.dx.toFixed(2)},${b.dy.toFixed(2)} v${b.vx.toFixed(2)},${b.vy.toFixed(2)} s${b.size.toFixed(1)}`) });
+        return { died: true, ms };
+      }
+      prev = s;
       const L = s.eff[3];
-      const lo = (8 + 2 * L) / 15, hi = (8 + 8 * L) / 15, strike = lo + t.strikeAt * (hi - lo);
+      // One hit per swing when any hit circle (centres lo..hi ahead, radius 0.3*size+0.15*L) overlaps the monster,
+      // so stand near the far edge of that reach: safely outside touch range (0.3*(size+1)).
+      const lo = (8 + 2 * L) / 15, hi = (8 + 8 * L) / 15;
+      const reach = (m: Monster) => hi + 0.3 * m.size + 0.15 * L - t.reachMargin;
       let want = new Set<string>();
       if (s.monsters.length) {
         // Target: the monster we can bring onto the sword point with the least movement.
-        const cost = (m: Monster) => Math.min(Math.hypot(m.dx - strike, m.dy), t.allowTurn ? Math.hypot(m.dx + strike, m.dy) + 0.3 : 1e9);
-        const m = [...s.monsters].sort((a, b) => cost(a) - cost(b))[0];
+        const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9);
+        const m = [...s.monsters].sort((a, b) => cost(a) - cost(b))[0], strike = reach(m);
         const side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }
         let mx = m.dx - side * strike, my = m.dy;
+        const margin = 1 + (t.lowHpCaution ?? 1) * (1 - s.hp / s.maxHp);
         // Dodge anything that is about to touch us and is not on the sword.
         for (const o of s.monsters) {
           const d = Math.hypot(o.dx, o.dy), touch = 0.3 * (o.size + 1) + t.dodgeMargin;
-          const onSword = o.dx * side > lo - 0.3 * o.size && Math.abs(o.dy) < 0.3 * o.size + 0.15 * L;
-          if (d < touch && !onSword) { mx -= (o.dx / (d || 0.01)) * 2; my -= (o.dy / (d || 0.01)) * 2; }
+          // margin grows as health drops: aggressive when healthy, careful when hurt
+          const onSword = o.dx * side > lo - 0.3 * o.size && Math.abs(o.dy) < 0.3 * o.size + 0.15 * L && s.dir === side;
+          if (d < touch * margin && !onSword) { mx -= (o.dx / (d || 0.01)) * 2; my -= (o.dy / (d || 0.01)) * 2; }
         }
+        [mx, my] = this.dodgeBullets(s, mx, my);
         want = this.arrows(mx, my, t.deadZone);
+      } else if (s.dying) {
+        want = new Set(); // bags appear when the death animation ends
       } else if (s.bags.length) {
         const b = [...s.bags].sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0];
-        want = this.arrows(b.dx, b.dy, 0.05);
+        const [mx, my] = this.dodgeBullets(s, b.dx, b.dy);
+        want = this.arrows(mx, my, 0.05);
       } else { await this.keys(new Set()); return { died: false, ms }; }
-      await this.keys(want);
+      await this.keys(want); lastKeys = want;
       await this.step(every);
     }
     await this.keys(new Set());
     return { died: false, ms };
+  }
+
+  /** Step sideways out of the path of any bullet that would hit us within `tactics.bulletLookahead` tiles. */
+  dodgeBullets(s: State, mx: number, my: number): [number, number] {
+    const t = this.cfg.tactics, ahead = t.bulletLookahead ?? 4;
+    for (const b of s.bullets) {
+      const hx = -b.dx, hy = -b.dy;                       // hero relative to bullet
+      const along = hx * b.vx + hy * b.vy;                // > 0: bullet is coming toward us
+      if (along < -0.3 || along > ahead) continue;
+      let px = hx - along * b.vx, py = hy - along * b.vy; // closest-approach offset
+      const miss = Math.hypot(px, py), hit = 0.3 * (b.size + 1) * 0.8 + (t.bulletMargin ?? 0.2);
+      if (miss >= hit) continue;
+      if (miss < 1e-3) { px = -b.vy; py = b.vx; }         // dead on: pick a side
+      const n = Math.hypot(px, py), k = 4 * (1 - miss / hit) + 1;
+      mx = (px / n) * k; my = (py / n) * k;               // dodging wins over attacking
+    }
+    return [mx, my];
   }
 
   async clearLair(p: Place) {
@@ -156,19 +191,39 @@ export class Bot {
   }
 
   // ---------- shopping ----------
+  /** Estimated gold per minute (relative units) with the given stat levels; see `model` in config.json. */
+  goldPerMin(s: State, lv: number[]) {
+    const m = this.cfg.model, A = this.cfg.stats as [string, number, number][];
+    const eff = (i: number) => A[i][1] + A[i][2] * lv[i], base = (i: number) => A[i][1];
+    const dps = (eff(0) / base(0)) * (eff(4) / base(4)) * (eff(3) / base(3)) ** m.lengthExp;
+    // Fight time grows with the level of the lairs ahead (monster HP is proportional to level).
+    const next = s.places.filter((p) => !p.temple && !p.cleared && p.level);
+    const level = next.length ? Math.min(...next.map((p) => p.level!)) : 1;
+    const luck = eff(5), gold = m.monsters * (1 - 0.5 ** luck) + 7.5 + luck;
+    const sec = m.fightSec * level / dps + m.walkSec * base(2) / eff(2) + m.fixedSec;
+    return gold / sec;
+  }
   /** Spend gold greedily by weight / cost at open temples, visiting each temple once. */
-  async shop() {
+  /** Buy only when it is worth the trip (`upgrades.minBuys` levels in total, `minPerTemple` per temple), unless forced. */
+  async shop(force = false) {
     let s = await this.state();
-    const w = this.cfg.upgrades.weights as Record<string, number>;
-    const open = s.places.filter((p) => p.temple && !p.home && p.stat !== undefined && p.stat >= 0 && s.realms[p.realm].open);
+    const u = this.cfg.upgrades;
+    const open = s.places.filter((p) => p.temple && !p.home && p.stat !== undefined && p.stat >= 0 && s.realms[p.realm].cleared);
     const lv = s.levels.slice(); let gold = s.gold - (this.cfg.upgrades.keepGold || 0);
     const buys = new Map<number, number>();
     for (;;) {
-      const opts = open.map((p) => ({ p, cost: (lv[p.stat!] + 1) * 100, score: (w[s.stats[p.stat!]] || 0) / ((lv[p.stat!] + 1) * 100) }))
+      const now = this.goldPerMin(s, lv);
+      const opts = open.map((p) => {
+        const cost = (lv[p.stat!] + 1) * 100, next = lv.slice(); next[p.stat!]++;
+        return { p, cost, score: (this.goldPerMin(s, next) / now - 1) / cost };
+      })
         .filter((o) => o.score > 0 && o.cost <= gold).sort((a, b) => b.score - a.score);
       if (!opts.length) break;
       const o = opts[0]; gold -= o.cost; lv[o.p.stat!]++; buys.set(o.p.i, (buys.get(o.p.i) || 0) + 1);
     }
+    const total = [...buys.values()].reduce((a, b) => a + b, 0);
+    if (!force && total < (u.minBuys ?? 1)) return;
+    for (const [i, n] of [...buys]) if (n < (force ? 1 : u.minPerTemple ?? 1)) buys.delete(i);
     for (const [i, n] of buys) {
       const p = s.places[i];
       await this.goRealm(p.realm);
@@ -196,7 +251,7 @@ export class Bot {
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) { if (!(await this.clearLair(p))) { failed = true; break; } }
-      if (failed) await this.shop();
+      if (failed) await this.shop(true);
     }
     const s = await this.state();
     this.log('realm', { realm: k + 1, cleared: s.realms[grid].cleared, time: clock(s.time), target: this.cfg.target.splits[k], gold: s.gold, levels: s.levels });

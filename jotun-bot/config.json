@@ -1,25 +1,87 @@
 {
   "target": {
     "note": "Human record: 0:24:43. Split = game time when each realm was reached.",
-    "splits": ["0:01:24", "0:03:10", "0:04:50", "0:07:10", "0:10:22", "0:13:58", "0:16:34", "0:20:43", "0:24:43"]
+    "splits": [
+      "0:01:24",
+      "0:03:10",
+      "0:04:50",
+      "0:07:10",
+      "0:10:22",
+      "0:13:58",
+      "0:16:34",
+      "0:20:43",
+      "0:24:43"
+    ]
   },
   "game": {
     "pageUrl": "https://onelifeleft.itch.io/rpg",
     "password": "4242",
     "seed": 12345,
-    "viewport": { "width": 640, "height": 360 },
+    "viewport": {
+      "width": 640,
+      "height": 360
+    },
     "decideEveryMs": 66
   },
   "tactics": {
-    "strikeAt": 0.5,
+    "reachMargin": 0.25,
     "dodgeMargin": 0.15,
     "deadZone": 0.08,
     "allowTurn": 1,
-    "lairTimeoutMs": 120000
+    "lairTimeoutMs": 120000,
+    "lowHpCaution": 1.5,
+    "bulletLookahead": 4,
+    "bulletMargin": 0.2
   },
   "upgrades": {
-    "note": "Each time the bot is at a temple it buys the stat whose weight / cost is highest, while gold lasts. Temples open realm by realm: Strength, Health, Movement, Length, Fury, Luck, Heal.",
-    "weights": { "Strength": 3, "Health": 0, "Movement": 1, "Length": 2, "Fury": 2, "Luck": 1.5, "Heal": 0 },
-    "keepGold": 0
-  }
+    "note": "Buys the level that raises estimated gold per minute the most per gold spent (see model), but only when at least minBuys levels can be bought (minPerTemple per temple visited); after a failed lair it buys whatever it can.",
+    "keepGold": 0,
+    "minBuys": 3,
+    "minPerTemple": 2
+  },
+  "model": {
+    "note": "Gold/min = gold per lair / seconds per lair. Fight time = fightSec x level of the next lair / damage (Strength x Fury x Length^lengthExp, relative to level 0), walking scales with 1/Movement, gold per lair with Luck (monsters x drop chance + clear bags).",
+    "fightSec": 12,
+    "walkSec": 6,
+    "fixedSec": 7,
+    "monsters": 5,
+    "lengthExp": 0.5
+  },
+  "stats": [
+    [
+      "Strength",
+      10,
+      5
+    ],
+    [
+      "Health",
+      50,
+      50
+    ],
+    [
+      "Movement",
+      0.3,
+      0.025
+    ],
+    [
+      "Length",
+      1,
+      0.5
+    ],
+    [
+      "Fury",
+      1.5,
+      0.1
+    ],
+    [
+      "Luck",
+      1,
+      0.2
+    ],
+    [
+      "Heal",
+      0,
+      0.5
+    ]
+  ]
 }

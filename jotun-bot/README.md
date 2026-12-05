@@ -22,10 +22,12 @@ npm run check                         # type check
 
 ## How it plays
 
-- Attacks are automatic in a lair; the sword swings left or right only. The bot stands so the target sits on the
-  sword point (`tactics.strikeAt`, 0 = nearest hit point, 1 = farthest), turns with Space when needed, and steps away
-  from monsters about to touch it.
-- After each realm it spends gold at open temples, best `weight / cost` first.
+- Attacks are automatic in a lair; the sword swings left or right only. A swing hits a monster once if any of its four
+  hit circles overlaps it, so the bot stands near the far edge of reach (`tactics.reachMargin` inside it), which is
+  outside touch range. It turns with Space when needed, steps away from monsters about to touch it (more carefully at
+  low health, `lowHpCaution`) and sidesteps bullets heading its way (`bulletLookahead`, `bulletMargin`).
+- Shopping buys the level that raises estimated gold per minute the most per gold spent (`model` in `config.json`),
+  and waits until enough levels can be bought at once (`upgrades.minBuys`, `minPerTemple`).
 
 ## Speed
 

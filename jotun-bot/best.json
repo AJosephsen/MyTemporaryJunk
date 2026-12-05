@@ -1,0 +1,215 @@
+{
+  "1": {
+    "strategy": "full",
+    "seconds": 57,
+    "goldEarned": 252,
+    "score": 16,
+    "settings": {
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "date": "2026-12-05",
+    "from": "new game"
+  },
+  "2": {
+    "strategy": "early-aggr",
+    "seconds": 89,
+    "goldEarned": 581,
+    "score": 30,
+    "settings": {
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "date": "2026-12-05",
+    "from": "esc-realm1"
+  },
+  "3": {
+    "strategy": "full",
+    "seconds": 93,
+    "goldEarned": 1062,
+    "score": 15,
+    "settings": {
+      "tactics": {
+        "planner": 0
+      }
+    },
+    "date": "2026-12-05",
+    "from": "focus-realm2"
+  },
+  "4": {
+    "strategy": "early-aggr",
+    "seconds": 104,
+    "goldEarned": 2211,
+    "score": 13,
+    "settings": {
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "date": "2026-12-05",
+    "from": "esc-realm3"
+  },
+  "5": {
+    "strategy": "trip15",
+    "seconds": 155,
+    "goldEarned": 5311,
+    "score": 66,
+    "settings": {
+      "upgrades": {
+        "tripSec": 15,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 6,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "date": "2026-12-05",
+    "from": "esc-realm4"
+  },
+  "6": {
+    "strategy": "full-focus-group",
+    "seconds": 163,
+    "goldEarned": 9802,
+    "score": 99,
+    "settings": {
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "date": "2026-12-05",
+    "from": "focus-realm5"
+  },
+  "7": {
+    "strategy": "full-focus-group",
+    "seconds": 174,
+    "goldEarned": 21251,
+    "score": 97,
+    "settings": {
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "date": "2026-12-05",
+    "from": "focus-realm6"
+  },
+  "8": {
+    "strategy": "full-focus-group",
+    "seconds": 251,
+    "goldEarned": 57914,
+    "score": 133,
+    "settings": {
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 9
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "date": "2026-12-05",
+    "from": "focus-realm7"
+  },
+  "9": {
+    "strategy": "full-focus-str",
+    "seconds": 273,
+    "goldEarned": 109679,
+    "score": 273,
+    "settings": {
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 8,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 1,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "level"
+      }
+    },
+    "date": "2026-12-05",
+    "from": "focus-realm8"
+  }
+}

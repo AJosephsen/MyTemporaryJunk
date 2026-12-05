@@ -15,7 +15,8 @@
     "places": "node --experimental-strip-types --no-warnings src/cli.ts places",
     "goldrate": "node --experimental-strip-types --no-warnings src/goldrate.ts",
     "tournament": "node --experimental-strip-types --no-warnings src/tournament.ts",
-    "beam": "node --experimental-strip-types --no-warnings src/beam.ts"
+    "beam": "node --experimental-strip-types --no-warnings src/beam.ts",
+    "best": "node --experimental-strip-types --no-warnings src/best.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

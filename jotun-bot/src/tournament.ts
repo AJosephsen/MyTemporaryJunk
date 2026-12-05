@@ -6,6 +6,7 @@
 // Results: state/tournament.jsonl (one line per strategy and realm) and the printed table.
 import { spawn } from 'node:child_process';
 import { makeVideo } from './video.ts';
+import { offerBest } from './best.ts';
 import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -17,6 +18,9 @@ const strategies = opt('strategies', 't-noplan-str,t-plan-str,t-noplan,t-aggr-st
 const planFor = (k: number) => opt('plan', '') ? (JSON.parse(readFileSync(root + opt('plan', ''), 'utf8')) as Record<string, string[]>)[k] : undefined;
 const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
 let from = opt('from', ''), realm = +opt('realm', '1');
+// Where the realm started (game seconds and gold earned), to judge what a realm alone took. Unknown with --from
+// unless --start-seconds and --start-wealth are given.
+let prev: { seconds: number; wealth: number } | null = from ? (opt('start-seconds', '') ? { seconds: +opt('start-seconds', '0'), wealth: +opt('start-wealth', '0') } : null) : { seconds: 0, wealth: 0 };
 const to = +opt('to', '9');
 // --video FPS: every run records frames; the winners' frames are joined into one video (state/tournament-video.mp4).
 const fps = +opt('video', '0'), winners: string[] = [];
@@ -70,6 +74,10 @@ for (; realm <= to; realm++) {
   }
   const best = rs[0];
   if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }
+  // Every clear is a candidate for the best of this realm (best.json), judged by what this realm alone took.
+  if (prev) for (const r of rs.filter((r) => r.cleared))
+    if (offerBest(realm, r.strategy, r.seconds - prev.seconds, r.wealth - prev.wealth, from || 'new game')) console.log(`new best for realm ${realm}: ${r.strategy}`);
+  prev = { seconds: best.seconds, wealth: best.wealth };
   from = `${opt('tag', 'tour')}-realm${realm}`;   // --tag NAME: separate save names for a second tournament
   // Also keep every winner as tour-realmK-<score>: runs vary a lot, and a later tournament overwrites tour-realmK.
   copyFileSync(best.save, `${root}state/saves/${from}.json`);

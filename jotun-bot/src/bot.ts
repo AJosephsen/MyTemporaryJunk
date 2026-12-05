@@ -431,6 +431,18 @@ export class Bot {
     const open = s.places.filter((p) => p.temple && !p.home && p.stat !== undefined && p.stat >= 0 && s.realms[p.realm].cleared);
     const lv = s.levels.slice(); let gold = s.gold - (this.cfg.upgrades.keepGold || 0);
     const buys = new Map<number, number>();
+    // upgrades.minLevels: {"7": {"Movement": 10}} buys a stat up to that level first, from that realm on
+    // (Movement keeps the hero out of bullet streams, which the gold model does not see).
+    const realmNow = ORDER.findIndex((r) => !s.realms[r].cleared) + 1 || 9, need = new Set<number>();
+    for (const [r, mins] of Object.entries(u.minLevels ?? {}) as [string, Record<string, number>][]) {
+      if (realmNow < +r) continue;
+      for (const p of open) {
+        const want = mins[s.stats[p.stat!]];
+        while (want && lv[p.stat!] < want && (lv[p.stat!] + 1) * 100 <= gold) {
+          gold -= (lv[p.stat!] + 1) * 100; lv[p.stat!]++; buys.set(p.i, (buys.get(p.i) || 0) + 1); need.add(p.i);
+        }
+      }
+    }
     for (;;) {
       const now = this.goldPerMin(s, lv);
       const opts = open.map((p) => {
@@ -444,9 +456,10 @@ export class Bot {
     }
     // Worth the trip only if the estimated gold per minute rises by at least `minGain` (0.2 = 20 %).
     const gain = this.goldPerMin(s, lv) / this.goldPerMin(s, s.levels) - 1;
-    if (!force && gain < (u.minGain ?? 0.2)) return false;
+    if (!force && !need.size && gain < (u.minGain ?? 0.2)) return false;
     // Each temple visit must pay for its own trip: at least `minTempleGain` from that temple's levels alone.
     for (const [i, n] of [...buys]) {
+      if (need.has(i)) continue;
       const only = s.levels.slice(); only[s.places[i].stat!] += n;
       if (n < (force ? 1 : u.minPerTemple ?? 1) || (!force && this.goldPerMin(s, only) / this.goldPerMin(s, s.levels) - 1 < (u.minTempleGain ?? 0))) buys.delete(i);
     }

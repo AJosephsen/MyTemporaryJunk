@@ -89,10 +89,10 @@
     "from": "var-realm4"
   },
   "6": {
-    "strategy": "full-focus-group",
-    "seconds": 163,
-    "goldEarned": 9802,
-    "score": 99,
+    "strategy": "v-group",
+    "seconds": 141,
+    "goldEarned": 9639,
+    "score": 78,
     "settings": {
       "tactics": {
         "groupAim": 1,
@@ -117,7 +117,7 @@
       }
     },
     "date": "2026-12-05",
-    "from": "focus-realm5"
+    "from": "var-realm5"
   },
   "7": {
     "strategy": "full-focus-group",

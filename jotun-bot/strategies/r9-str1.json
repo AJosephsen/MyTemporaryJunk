@@ -1,0 +1,30 @@
+{
+  "note": "realm 9 best settings, Strength not weighted extra",
+  "byRealm": {
+    "9": {
+      "from": "v-str",
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 8,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 1,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "level",
+        "groupAim": 1
+      }
+    }
+  }
+}

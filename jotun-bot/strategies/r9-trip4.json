@@ -1,0 +1,30 @@
+{
+  "note": "realm 9 best settings, more shop trips (each must save 4 s)",
+  "byRealm": {
+    "9": {
+      "from": "v-str",
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 2,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "level",
+        "groupAim": 1
+      }
+    }
+  }
+}

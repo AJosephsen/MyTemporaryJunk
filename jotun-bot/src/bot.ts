@@ -577,6 +577,8 @@ export class Bot {
       lairs.push(...last);
       // lairOrder "level": easiest lair first (with Escape, walking costs little; early gold buys damage for the hard ones).
       if (this.cfg.tactics.lairOrder === 'level') lairs.sort((a, b) => (a.level || 0) - (b.level || 0));
+      // "hard": hardest lair first (its gold buys upgrades early; the rest then go fast).
+      if (this.cfg.tactics.lairOrder === 'hard') lairs.sort((a, b) => (b.level || 0) - (a.level || 0));
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) {

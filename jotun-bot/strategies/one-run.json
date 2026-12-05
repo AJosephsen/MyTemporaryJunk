@@ -183,7 +183,7 @@
         }
       },
       "tactics": {
-        "lairOrder": "hard",
+        "lairOrder": "level",
         "groupAim": 1,
         "keepLast": 2
       }

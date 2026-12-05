@@ -3,10 +3,10 @@
   "byRealm": {
     "9": {
       "tactics": {
-        "lairOrder": "hard",
+        "lairOrder": "level",
         "keepLast": 2
       },
-      "why": "realm 9 median 235 s hardest first vs ~287 s easiest first (3 vs 8 runs); keepLast: better median score in 6 of 9 realms (re-evaluation, 3 runs each)"
+      "why": "realm 9 from an honest start: easiest first 207/240 s, map 211/224 s, hardest first 332/387 s; keepLast: better median score in 6 of 9 realms"
     },
     "8": {
       "tactics": {

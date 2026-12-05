@@ -1,6 +1,8 @@
 // Realm by realm: play the next realm with several strategies in parallel from the same snapshot,
 // keep the fastest clear as state/saves/tour-realmK.json and continue from it.
-// Usage: npm run tournament -- --from SAVE --realm K [--to 9] [--strategies a,b,c,d]
+// Usage: npm run tournament -- [--from SAVE] --realm K [--to 9] [--strategies a,b,c,d | --plan tournament.json]
+// Without --from the first realm starts from a new game. --plan: {"1": ["a","b"], ...} strategies per realm
+// (the first one listed is the best so far, the others are adjusted variants).
 // Results: state/tournament.jsonl (one line per strategy and realm) and the printed table.
 import { spawn } from 'node:child_process';
 import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -10,6 +12,7 @@ const args = process.argv.slice(2);
 const opt = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const sec = (t: string) => t.split(':').reduce((a, x) => a * 60 + +x, 0);
 const strategies = opt('strategies', 't-noplan-str,t-plan-str,t-noplan,t-aggr-str').split(',');
+const plan = opt('plan', '') ? JSON.parse(readFileSync(root + opt('plan', ''), 'utf8')) as Record<string, string[]> : null;
 const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
 let from = opt('from', ''), realm = +opt('realm', '1');
 const to = +opt('to', '9');
@@ -17,7 +20,7 @@ mkdirSync(root + 'state/runs', { recursive: true });
 
 const run = (k: number, s: string) => new Promise<any>((done) => {
   const state = `t${k}-${s}`, log = `${root}state/runs/${state}.txt`;
-  const p = spawn('node', ['--experimental-strip-types', '--no-warnings', 'src/cli.ts', 'play', '--from', from, '--fast', '--until', String(k),
+  const p = spawn('node', ['--experimental-strip-types', '--no-warnings', 'src/cli.ts', 'play', ...(from ? ['--from', from] : ['--fresh']), '--fast', '--until', String(k),
     '--strategy', s, '--state', state], { cwd: root });
   let out = '';
   p.stdout.on('data', (d) => { out += d; appendFileSync(log, d); });
@@ -31,8 +34,8 @@ const run = (k: number, s: string) => new Promise<any>((done) => {
 });
 
 for (; realm <= to; realm++) {
-  console.log(`== realm ${realm} from ${from} (record ${splits[realm - 1]})`);
-  const rs = await Promise.all(strategies.map((s) => run(realm, s)));
+  console.log(`== realm ${realm} from ${from || 'a new game'} (record ${splits[realm - 1]})`);
+  const rs = await Promise.all((plan?.[realm] ?? strategies).map((s) => run(realm, s)));
   rs.sort((a, b) => a.seconds - b.seconds);
   for (const r of rs) {
     appendFileSync(root + 'state/tournament.jsonl', JSON.stringify({ from, ...r }) + '\n');

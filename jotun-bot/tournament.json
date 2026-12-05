@@ -1,0 +1,11 @@
+{
+  "1": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
+  "2": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
+  "3": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
+  "4": ["early-noplan", "early-aggr", "s-noplan-str", "s-aggr-str"],
+  "5": ["best6", "s-noplan-str", "d-str", "s-aggr-str"],
+  "6": ["t-plan-str", "d-str", "s-aggr-str", "s-noplan-str"],
+  "7": ["d-str", "d-str-noshop", "d-str-luck", "t-plan-noshop"],
+  "8": ["d-str", "t-shop40-move8", "d-str-luck", "d-str-noshop"],
+  "9": ["d-str", "t-shop40-move8", "d-str-luck", "d-str-noshop"]
+}

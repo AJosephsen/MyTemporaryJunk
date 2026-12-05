@@ -96,10 +96,10 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
   const page = await ctx.newPage();
   await page.clock.install();
   await page.goto(gameUrl, { waitUntil: 'load' });
-  // opts.video {dir, fps}: frames by the game's own clock (J.time), so the video plays at game speed:
-  // a frame is repeated when the game clock jumped, and none is taken while it stands still (title, loading).
+  // opts.video {dir, fps}: one frame per 1/fps of the game's own clock (J.time), named by game time
+  // (index = seconds x fps), so frames of runs branched from each other's saves can be joined (src/video.ts).
   const video = opts.video as { dir: string; fps: number } | undefined;
-  let nextT = -1, frame = 0;
+  let nextT = -1;
   if (video) mkdirSync(video.dir, { recursive: true });
   const step = async (ms: number) => {
     if (!video) return page.clock.runFor(ms);
@@ -108,13 +108,10 @@ export async function startGame(cfg: Config, opts: { headed?: boolean; fast?: bo
       const d = Math.min(ms, chunk);
       await page.clock.runFor(d); ms -= d;
       const t = await page.evaluate(() => (window as any).__jotun?.t?.() ?? 0);
-      if (!t) continue;
-      if (nextT < 0) nextT = t;
-      if (t < nextT) continue;
-      const path = `${video.dir}/${String(frame).padStart(6, '0')}.jpg`;
-      await page.screenshot({ path, type: 'jpeg', quality: 75 });
-      for (frame++, nextT += 1 / video.fps; t >= nextT; frame++, nextT += 1 / video.fps)
-        copyFileSync(path, `${video.dir}/${String(frame).padStart(6, '0')}.jpg`);
+      if (!t || t < nextT) continue;
+      const k = Math.round(t * video.fps);
+      await page.screenshot({ path: `${video.dir}/${String(k).padStart(6, '0')}.jpg`, type: 'jpeg', quality: 75 });
+      nextT = (k + 1) / video.fps;
     }
   };
   await step(1500);

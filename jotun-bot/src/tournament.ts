@@ -5,6 +5,7 @@
 // (the first one listed is the best so far, the others are adjusted variants).
 // Results: state/tournament.jsonl (one line per strategy and realm) and the printed table.
 import { spawn } from 'node:child_process';
+import { makeVideo } from './video.ts';
 import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -17,6 +18,8 @@ const planFor = (k: number) => opt('plan', '') ? (JSON.parse(readFileSync(root +
 const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
 let from = opt('from', ''), realm = +opt('realm', '1');
 const to = +opt('to', '9');
+// --video FPS: every run records frames; the winners' frames are joined into one video (state/tournament-video.mp4).
+const fps = +opt('video', '0'), winners: string[] = [];
 const target = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target;
 const goldPerSec = (k: number) => {   // the record's gold per second in realm k (realm 9's rate after the last realm)
   k = Math.min(k, 9); const g = target.gold as number[], t = splits.map(sec);
@@ -28,7 +31,9 @@ const run = (k: number, s: string) => new Promise<any>((done) => {
   // "name#r2": the same strategy once more, in its own folder.
   const state = `t${k}-${s.replace('#', '-')}`, log = `${root}state/runs/${state}.txt`;
   const p = spawn('node', ['--experimental-strip-types', '--no-warnings', 'src/cli.ts', 'play', ...(from ? ['--from', from] : ['--fresh']), '--fast', '--until', String(k),
-    '--strategy', s.split('#')[0], '--state', state], { cwd: root });
+    '--strategy', s.split('#')[0], '--state', state, ...(fps ? ['--video', String(fps), '--frames-only'] : []),
+    // a seed per run folder, so copies of a strategy ("name#b") play out differently
+    '--seed', String([...state].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7))], { cwd: root });
   let out = '';
   p.stdout.on('data', (d) => { out += d; appendFileSync(log, d); });
   p.stderr.on('data', (d) => appendFileSync(log, d));
@@ -69,5 +74,9 @@ for (; realm <= to; realm++) {
   // Also keep every winner as tour-realmK-<score>: runs vary a lot, and a later tournament overwrites tour-realmK.
   copyFileSync(best.save, `${root}state/saves/${from}.json`);
   copyFileSync(best.save, `${root}state/saves/${from}-${Math.round(best.score)}.json`);
+  if (fps) {
+    winners.push(`${root}state/${best.state}/frames`);
+    console.log(`video so far: ${makeVideo(winners, `${root}state/tournament-video.mp4`, fps)} frames`);
+  }
   console.log(`best realm ${realm}: ${best.strategy} ${best.time} (record ${splits[realm - 1]})`);
 }

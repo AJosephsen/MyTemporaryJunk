@@ -1,0 +1,151 @@
+{
+  "note": "full, plus group aim: stand where the sword reaches the most monsters",
+  "byRealm": {
+    "1": {
+      "from": "early-aggr",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "2": {
+      "from": "early-aggr",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "3": {
+      "from": "early-noplan",
+      "tactics": {
+        "planner": 0
+      }
+    },
+    "4": {
+      "from": "early-aggr",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "5": {
+      "from": "trip15",
+      "upgrades": {
+        "tripSec": 15,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 6,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "6": {
+      "from": "exact-rr",
+      "tactics": {
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "7": {
+      "from": "exact-rr",
+      "tactics": {
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "8": {
+      "from": "bal-shop40-rr",
+      "tactics": {
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 9
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "9": {
+      "from": "bal-trip8-easy",
+      "tactics": {
+        "lairOrder": "level"
+      },
+      "upgrades": {
+        "tripSec": 8,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    }
+  },
+  "tactics": {
+    "groupAim": 1
+  }
+}

@@ -3,7 +3,7 @@
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
 import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
-import { execFileSync } from 'node:child_process';
+import { makeVideo } from './video.ts';
 import { Bot, clock, ORDER } from './bot.ts';
 
 const args = process.argv.slice(2);
@@ -58,9 +58,5 @@ try {
   await game.page.screenshot({ path: dir + '/last.png' });
 } finally {
   await game.close();
-  if (fps) {
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${frames}/%06d.jpg`,
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', dir + '/video.mp4']);
-    console.log(`video ${dir}/video.mp4`);
-  }
+  if (fps && !flag('frames-only')) console.log(`video ${dir}/video.mp4: ${makeVideo([frames], dir + '/video.mp4', fps)} frames`);
 }

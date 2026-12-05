@@ -483,7 +483,31 @@ export class Bot {
         }
       }
     }
-    for (;;) {
+    // upgrades.focus: put the gold into one stat (the one whose bulk purchase gains the most, times its bias),
+    // then spend what is left on the cheapest useful upgrades, so no gold stays idle.
+    const filler = new Set<number>();   // temples visited only to spend the rest: they ride along with the main buy
+    if (u.focus) {
+      const now = this.goldPerMin(s, lv);
+      let best: { p: Place; n: number; cost: number; gain: number } | null = null;
+      for (const p of open) {
+        let n = 0, cost = 0;
+        while (cost + (lv[p.stat!] + n + 1) * 100 <= gold) { cost += (lv[p.stat!] + n + 1) * 100; n++; }
+        if (!n) continue;
+        const next = lv.slice(); next[p.stat!] += n;
+        const gain = (this.cfg.model.bias?.[s.stats[p.stat!]] ?? 1) * (this.goldPerMin(s, next) / now - 1);
+        if (gain > 0 && (!best || gain > best.gain)) best = { p, n, cost, gain };
+      }
+      if (best) { gold -= best.cost; lv[best.p.stat!] += best.n; buys.set(best.p.i, (buys.get(best.p.i) || 0) + best.n); }
+      for (;;) {
+        const o = open.map((p) => ({ p, cost: (lv[p.stat!] + 1) * 100 }))
+          .filter((o) => o.cost <= gold && (this.cfg.model.bias?.[s.stats[o.p.stat!]] ?? 1) > 0 && (() => {
+            const next = lv.slice(); next[o.p.stat!]++; return this.goldPerMin(s, next) > this.goldPerMin(s, lv);
+          })()).sort((a, b) => a.cost - b.cost)[0];
+        if (!o) break;
+        gold -= o.cost; lv[o.p.stat!]++; buys.set(o.p.i, (buys.get(o.p.i) || 0) + 1); if (o.p.i !== best?.p.i) filler.add(o.p.i);
+      }
+    }
+    for (; !u.focus;) {
       const now = this.goldPerMin(s, lv);
       const opts = open.map((p) => {
         const cost = (lv[p.stat!] + 1) * 100, next = lv.slice(); next[p.stat!]++;
@@ -499,10 +523,11 @@ export class Bot {
     if (u.tripSec != null && !force) {
       const left = this.fightLeft(s, s.levels);
       for (const [i, n] of [...buys]) {
-        if (need.has(i)) continue;
+        if (need.has(i) || filler.has(i)) continue;
         const only = s.levels.slice(); only[s.places[i].stat!] += n;
         if (left - this.fightLeft(s, only) < u.tripSec) buys.delete(i);
       }
+      if ([...buys.keys()].every((i) => filler.has(i))) buys.clear();
       if (!buys.size) return false;
     } else {
     // Worth the trip only if the estimated gold per minute rises by at least `minGain` (0.2 = 20 %).
@@ -510,10 +535,11 @@ export class Bot {
     if (!force && !need.size && gain < (u.minGain ?? 0.2)) return false;
     // Each temple visit must pay for its own trip: at least `minTempleGain` from that temple's levels alone.
     for (const [i, n] of [...buys]) {
-      if (need.has(i)) continue;
+      if (need.has(i) || filler.has(i)) continue;
       const only = s.levels.slice(); only[s.places[i].stat!] += n;
       if (n < (force ? 1 : u.minPerTemple ?? 1) || (!force && this.goldPerMin(s, only) / this.goldPerMin(s, s.levels) - 1 < (u.minTempleGain ?? 0))) buys.delete(i);
     }
+    if (!force && [...buys.keys()].every((i) => filler.has(i))) buys.clear();
     }
     for (const [i, n] of buys) {
       const p = s.places[i];

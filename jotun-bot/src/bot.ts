@@ -379,6 +379,12 @@ export class Bot {
       hitShare: Math.round((100 * this.onTarget.monsters) / Math.max(1, this.onTarget.alive)) + '%' });
     return done;
   }
+  /** The cleared lair with the best measured gold rate, else the highest cleared lair of a cleared realm. */
+  bestGrindLair(s: State): Place | null {
+    const best = [...this.rates].filter(([i]) => s.places[i].cleared).sort((a, b) => b[1] - a[1])[0];
+    if (best) return s.places[best[0]];
+    return s.places.filter((p) => !p.temple && p.cleared && s.realms[p.realm].cleared).sort((a, b) => (b.level || 0) - (a.level || 0))[0] ?? null;
+  }
   /** Replay the cleared lair with the best measured gold rate until a worthwhile purchase is affordable, then buy. */
   async grind() {
     for (let n = 0; n < (this.cfg.upgrades.maxGrindLairs ?? 6); n++) {
@@ -497,6 +503,14 @@ export class Bot {
     for (let k = 0; k < untilRealm; k++) {
       const s = await this.state();
       if (s.realms[ORDER[k]].cleared) continue;
+      // `upgrades.preGrind`: { "8": 2 } replays the best-paying cleared lair twice before realm 8, to buy damage first.
+      const pre = this.cfg.upgrades.preGrind?.[String(k + 1)] ?? 0;
+      for (let n = 0; n < pre; n++) {
+        const lair = this.bestGrindLair(await this.state());
+        if (!lair) break;
+        this.log('pre-grind', { before: k + 1, realm: ORDER.indexOf(lair.realm) + 1, level: lair.level, n: n + 1 });
+        await this.clearLair(lair);
+      }
       await this.shop();
       if (!(await this.clearRealm(k))) { this.log('stuck', { realm: k + 1 }); return; }
     }

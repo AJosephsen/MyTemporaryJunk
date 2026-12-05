@@ -1,0 +1,8 @@
+{
+  "note": "replay the best lair twice before realm 8",
+  "upgrades": {
+    "preGrind": {
+      "8": 2
+    }
+  }
+}

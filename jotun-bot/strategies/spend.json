@@ -1,0 +1,7 @@
+{
+  "note": "shop at a 10% gain instead of 20%",
+  "upgrades": {
+    "minGain": 0.1,
+    "minTempleGain": 0.04
+  }
+}

@@ -137,8 +137,10 @@ export class Bot {
       const reach = (m: Monster) => hi + 0.3 * m.size + 0.15 * L - t.reachMargin;
       let want = new Set<string>();
       if (s.monsters.length) {
-        // Target: the monster we can bring onto the sword point with the least movement.
-        const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9);
+        // Target: the monster we can bring onto the sword point with the least movement; shooters first
+        // (`shooterPriority` tiles of extra walking are accepted to reach one).
+        const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9)
+          - (m.shoots ? t.shooterPriority ?? 0 : 0);
         const m = [...s.monsters].sort((a, b) => cost(a) - cost(b))[0], strike = reach(m);
         const side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }

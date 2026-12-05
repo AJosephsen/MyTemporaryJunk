@@ -1,0 +1,186 @@
+{
+  "note": "best settings, killing the highest-level monster last (keepLast 2: protected within 2 hits of dying)",
+  "byRealm": {
+    "1": {
+      "from": "v-str",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0,
+        "groupAim": 1
+      },
+      "upgrades": {
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Strength": 2
+        }
+      }
+    },
+    "2": {
+      "from": "v-str",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0,
+        "groupAim": 1
+      },
+      "upgrades": {
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Strength": 2
+        }
+      }
+    },
+    "3": {
+      "from": "v-group",
+      "tactics": {
+        "planner": 0,
+        "groupAim": 1
+      },
+      "upgrades": {
+        "focus": 1
+      }
+    },
+    "4": {
+      "from": "best",
+      "tactics": {
+        "dodgeMargin": 0.1,
+        "planSec": 0.3,
+        "strafe": 0
+      }
+    },
+    "5": {
+      "from": "v-str",
+      "upgrades": {
+        "tripSec": 15,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        },
+        "focus": 1
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 12,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "groupAim": 1
+      }
+    },
+    "6": {
+      "from": "v-group",
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "7": {
+      "from": "best",
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        }
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8
+        }
+      }
+    },
+    "8": {
+      "from": "r8-hard",
+      "tactics": {
+        "groupAim": 1,
+        "reroll": {
+          "tries": 3,
+          "factor": 1
+        },
+        "lairOrder": "hard"
+      },
+      "upgrades": {
+        "focus": 1,
+        "minGain": 0.4,
+        "minLevels": {
+          "7": {
+            "Movement": 9
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Movement": 8,
+          "Strength": 1,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      }
+    },
+    "9": {
+      "from": "v-str",
+      "upgrades": {
+        "focus": 1,
+        "tripSec": 8,
+        "minLevels": {
+          "7": {
+            "Movement": 10
+          }
+        }
+      },
+      "model": {
+        "bias": {
+          "Strength": 2,
+          "Movement": 8,
+          "Fury": 1,
+          "Length": 0.3,
+          "Luck": 0.3
+        }
+      },
+      "tactics": {
+        "lairOrder": "hard",
+        "groupAim": 1
+      }
+    }
+  },
+  "tactics": {
+    "keepLast": 2
+  }
+}

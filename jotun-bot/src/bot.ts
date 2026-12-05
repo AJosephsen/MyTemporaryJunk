@@ -175,18 +175,25 @@ export class Bot {
         // (`shooterPriority` tiles of extra walking are accepted to reach one).
         const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9)
           - (m.shoots ? t.shooterPriority ?? 0 : 0);
-        const m = [...s.monsters].sort((a, b) => cost(a) - cost(b))[0], strike = reach(m);
+        // keepLast: the last monster of a lair drops 5+ bags valued by its own level (others drop at most one), so the
+        // highest-level monster must die last. Once it is within keepLast hits of dying, and weaker ones are still
+        // alive, it is neither targeted nor (with group aim) kept in reach.
+        const top = Math.max(...s.monsters.map((o) => o.level)), weaker = s.monsters.some((o) => o.level < top);
+        const keep = (o: Monster) => !!t.keepLast && weaker && o.level === top && o.hp <= t.keepLast * s.eff[0];
+        const pool = s.monsters.filter((o) => !keep(o));
+        const m = [...(pool.length ? pool : s.monsters)].sort((a, b) => cost(a) - cost(b))[0], strike = reach(m);
         let side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         let mx = m.dx - side * strike, my = m.dy;
         // Group aim: a swing only hits on the facing side, so look for a safe standing spot (beside any monster, facing
         // either way) that puts the most monsters inside the sword's reach; walking further costs a little.
         if (t.groupAim) {
-          const inReach = (px: number, py: number, sd: number) => s.monsters.filter((o) => {
-            const r = 0.3 * o.size + 0.15 * L, x = (o.dx - px) * sd; return x > lo - r && x < hi + r && Math.abs(o.dy - py) < r;
-          }).length;
+          const inReach = (px: number, py: number, sd: number) => s.monsters.reduce((a, o) => {
+            const r = 0.3 * o.size + 0.15 * L, x = (o.dx - px) * sd;
+            return a + (x > lo - r && x < hi + r && Math.abs(o.dy - py) < r ? (keep(o) ? -5 : 1) : 0);
+          }, 0);
           const safe = (px: number, py: number) => s.monsters.every((o) => Math.hypot(o.dx - px, o.dy - py) > 0.3 * (o.size + 1) + t.dodgeMargin + 0.3);
           let best = { score: -Infinity, px: mx, py: my, sd: side };
-          for (const o of s.monsters) for (const sd of t.allowTurn ? [1, -1] : [1]) {
+          for (const o of pool.length ? pool : s.monsters) for (const sd of t.allowTurn ? [1, -1] : [1]) {
             const r = 0.3 * o.size + 0.15 * L;
             for (const d of [lo, (lo + hi) / 2, hi]) for (const k of [-0.6, 0, 0.6]) {
               const px = o.dx - sd * d, py = o.dy + k * r;

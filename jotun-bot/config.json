@@ -44,7 +44,8 @@
     "maxGrindLairs": 6,
     "minGain": 0.2,
     "grindAfterDeaths": 2,
-    "minTempleGain": 0.08
+    "minTempleGain": 0.08,
+    "shopBetweenLairs": 1
   },
   "model": {
     "note": "Gold/min = gold per lair / seconds per lair. Fight time = fightSec x level of the next lair / damage (Strength x Fury x Length^lengthExp; a longer sword also hits several monsters per swing, relative to level 0), walking scales with 1/Movement, gold per lair with Luck (monsters x drop chance + clear bags).",

@@ -1,5 +1,5 @@
 // Usage: node --experimental-strip-types src/cli.ts <play|state|saves|places> [--until N] [--headed] [--fresh] [--fast]
-//        [--from NAME] [--save-as NAME] [--strategy NAME]
+//        [--from NAME] [--save-as NAME] [--strategy NAME] [--state FOLDER]
 // Snapshots live in state/saves/NAME.json; the bot writes realm1..realm9 there whenever it clears a realm.
 import { readFileSync, rmSync, existsSync, copyFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { startGame, saveGame } from './browser.ts';
@@ -18,7 +18,7 @@ const merge = (a: any, b: any): any => {
 const strategy = opt('strategy', '');
 let cfg = JSON.parse(readFileSync(root + 'config.json', 'utf8'));
 if (strategy) cfg = merge(cfg, JSON.parse(readFileSync(`${root}strategies/${strategy}.json`, 'utf8')));
-const dir = root + 'state' + (strategy ? '/' + strategy : '');
+const dir = root + 'state' + (opt('state', strategy) ? '/' + opt('state', strategy) : '');   // --state NAME: own folder
 const saves = dir + '/saves';
 mkdirSync(saves, { recursive: true });
 if (args[0] === 'saves') { for (const f of readdirSync(saves).sort()) console.log(f.replace(/\.json$/, '')); process.exit(0); }

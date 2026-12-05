@@ -357,7 +357,7 @@ export class Bot {
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) {
-        if (await this.clearLair(p)) continue;
+        if (await this.clearLair(p)) { if (this.cfg.upgrades.shopBetweenLairs) await this.shop(); continue; }
         // A single death is usually bad luck: retry at once. A second death means we are too weak: grind first.
         failed = true;
         const n = (this.deaths.get(p.i) || 0) + 1; this.deaths.set(p.i, n);

@@ -68,7 +68,7 @@
       }
     },
     "5": {
-      "from": "trip15",
+      "from": "v-str",
       "upgrades": {
         "tripSec": 15,
         "minLevels": {
@@ -81,7 +81,7 @@
       "model": {
         "bias": {
           "Movement": 8,
-          "Strength": 12,
+          "Strength": 24,
           "Fury": 1,
           "Length": 0.3,
           "Luck": 0.3
@@ -92,7 +92,7 @@
       }
     },
     "6": {
-      "from": "full-focus-group",
+      "from": "v-group",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -117,7 +117,7 @@
       }
     },
     "7": {
-      "from": "full-focus-group",
+      "from": "best",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -142,7 +142,7 @@
       }
     },
     "8": {
-      "from": "full-focus-group",
+      "from": "v-group",
       "tactics": {
         "groupAim": 1,
         "reroll": {
@@ -170,7 +170,7 @@
       }
     },
     "9": {
-      "from": "full-focus-str",
+      "from": "v-str",
       "upgrades": {
         "focus": 1,
         "tripSec": 8,
@@ -182,7 +182,7 @@
       },
       "model": {
         "bias": {
-          "Strength": 2,
+          "Strength": 4,
           "Movement": 8,
           "Fury": 1,
           "Length": 0.3,

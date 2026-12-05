@@ -73,8 +73,9 @@ export class Bot {
     await this.waitFor((s) => s.zoom < 3.2, 5000);
   }
   async goRealm(grid: number) {
+    const T: number[] = [(await this.state()).time];
     await this.leave();
-    const s = await this.state();
+    const s = await this.state(); T.push(s.time);
     // zoom is about 1 on the world map and about 3 on a realm map (mode is the same for both).
     if (s.zoom > 1.5 && s.realm === grid) return;
     if (s.zoom > 1.5) {
@@ -90,13 +91,24 @@ export class Bot {
       await this.keys(new Set());
       await this.waitFor((s) => s.zoom < 1.05, 3000);
     }
+    T.push((await this.state()).time);
     const { width, height } = this.cfg.game.viewport;
     const x = ((grid % 3) + 0.5) * width / 3, y = (Math.floor(grid / 3) + 0.5) * height / 3;
-    await this.click(x, y);
-    await this.waitFor((s) => s.realm === grid, 8000);
+    // The hero walks to the clicked realm (about 3 s to a neighbour). A click is sometimes ignored (camera still
+    // settling): click again whenever the hero has not started moving within half a second.
+    for (let k = 0; k < 16 && (await this.state()).realm !== grid; k++) {
+      const h0 = (await this.state()).hero;
+      await this.click(x, y);
+      if (await this.waitFor((s) => s.realm === grid, 500)) break;
+      const h1 = (await this.state()).hero;
+      if (Math.hypot(h1.sx - h0.sx, h1.sy - h0.sy) > 2) await this.waitFor((s) => s.realm === grid, 6000);
+    }
+    T.push((await this.state()).time);
     await this.click(x, y);
     await this.waitFor((s) => s.realm === grid && s.zoom > 2.9, 5000);
     await this.step(300);
+    T.push((await this.state()).time);
+    this.log('go', { realm: ORDER.indexOf(grid) + 1, sec: T.slice(1).map((t, k) => +(t - T[k]).toFixed(1)) });
   }
   /** On the realm map: walk to a place (this also reveals hidden lairs) and enter it. */
   async enter(p: Place) {
@@ -579,9 +591,9 @@ export class Bot {
     if (!force && [...buys.keys()].every((i) => filler.has(i))) buys.clear();
     }
     for (const [i, n] of buys) {
-      const p = s.places[i];
-      await this.goRealm(p.realm);
-      await this.enter(p);
+      const p = s.places[i], t0 = (await this.state()).time;
+      await this.goRealm(p.realm); const t1 = (await this.state()).time;
+      await this.enter(p); const t2 = (await this.state()).time;
       for (let t = 0; t < 6000; t += 50) {   // steer the hero's feet onto the altar
         const x = await this.state();
         if (x.altar || x.mode !== MODE.temple || !x.toAltar) break;
@@ -591,9 +603,11 @@ export class Bot {
       // One level per key press, no cooldown in the game: tap quickly, and check the level really went up.
       const stat = s.places[i].stat!, want = (await this.state()).levels[stat] + n;
       for (let k = 0; k < n + 5 && (await this.state()).levels[stat] < want; k++) { await this.tap('Space'); await this.step(40); }
-      s = await this.state();
-      this.log('buy', { stat: p.name, times: n, levels: s.levels, gold: s.gold, time: clock(s.time) });
-      await this.leave();
+      s = await this.state(); const t3 = s.time;
+      await this.leave(); const t4 = (await this.state()).time;
+      // Seconds per part of the trip: to the temple's realm, walk in, altar and buying, out.
+      this.log('buy', { stat: p.name, times: n, levels: s.levels, gold: s.gold, time: clock(s.time),
+        trip: [t1 - t0, t2 - t1, t3 - t2, t4 - t3].map((x) => +x.toFixed(1)) });
     }
     return buys.size > 0;
   }

@@ -36,18 +36,19 @@
     "strafe": 1
   },
   "upgrades": {
-    "note": "Buys the level that raises estimated gold per minute the most per gold spent (see model), but only when at least minBuys levels can be bought (minPerTemple per temple visited); after a failed lair it buys whatever it can.",
+    "note": "Buys the level that raises estimated gold per minute the most per gold spent (see model), only when the whole purchase raises it by at least minGain (0.2 = 20 %), with at least minPerTemple levels per temple. After a death it replays the cleared lair with the best measured gold/min (up to maxGrindLairs times) until such a purchase is affordable.",
     "keepGold": 0,
-    "minBuys": 3,
-    "minPerTemple": 2
+    "minPerTemple": 1,
+    "maxGrindLairs": 6,
+    "minGain": 0.2
   },
   "model": {
-    "note": "Gold/min = gold per lair / seconds per lair. Fight time = fightSec x level of the next lair / damage (Strength x Fury x Length^lengthExp, relative to level 0), walking scales with 1/Movement, gold per lair with Luck (monsters x drop chance + clear bags).",
+    "note": "Gold/min = gold per lair / seconds per lair. Fight time = fightSec x level of the next lair / damage (Strength x Fury x Length^lengthExp; a longer sword also hits several monsters per swing, relative to level 0), walking scales with 1/Movement, gold per lair with Luck (monsters x drop chance + clear bags).",
     "fightSec": 12,
     "walkSec": 6,
     "fixedSec": 7,
     "monsters": 5,
-    "lengthExp": 0.5
+    "lengthExp": 1
   },
   "stats": [
     [

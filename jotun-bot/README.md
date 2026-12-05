@@ -25,9 +25,11 @@ npm run check                         # type check
 - Attacks are automatic in a lair; the sword swings left or right only. A swing hits a monster once if any of its four
   hit circles overlaps it, so the bot stands near the far edge of reach (`tactics.reachMargin` inside it), which is
   outside touch range. It turns with Space when needed, steps away from monsters about to touch it (more carefully at
-  low health, `lowHpCaution`) and sidesteps bullets heading its way (`bulletLookahead`, `bulletMargin`).
+  low health, `lowHpCaution`) and slides up and down while a bullet is in flight (`strafe`) and sidesteps bullets heading its way (`bulletLookahead`, `bulletMargin`).
 - Shopping buys the level that raises estimated gold per minute the most per gold spent (`model` in `config.json`),
-  and waits until enough levels can be bought at once (`upgrades.minBuys`, `minPerTemple`).
+  and waits until enough levels can be bought at once (`upgrades.minGain`, `minPerTemple`).
+- After a death it grinds: replays the cleared lair with the best measured gold per minute until a worthwhile
+  purchase is affordable, then shops and tries again.
 
 ## Speed
 

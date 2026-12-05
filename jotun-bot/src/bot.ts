@@ -70,7 +70,8 @@ export class Bot {
     await this.keys(new Set([edges.sort((a, b) => a[0] - b[0])[0][1]]));
     await this.waitFor((s) => s.mode < MODE.lair, 8000);
     await this.keys(new Set());
-    await this.step(300);
+    // Clicks are ignored while the camera zooms out, so wait for the realm view (zoom about 3).
+    await this.waitFor((s) => s.zoom < 3.2, 5000);
   }
   async goRealm(grid: number) {
     await this.leave();
@@ -137,8 +138,8 @@ export class Bot {
         const side = !t.allowTurn ? 1 : Math.hypot(m.dx - strike, m.dy) <= Math.hypot(m.dx + strike, m.dy) ? 1 : -1;
         if (side !== s.dir && ms - lastTurn > 250) { await this.tap('Space'); lastTurn = ms; }
         let mx = m.dx - side * strike, my = m.dy;
-        // Shooters aim at where we are: keep sliding up and down within sword reach of the target.
-        if (t.strafe && s.monsters.some((o) => o.shoots)) {
+        // Bullets are aimed at where we are: while one is in flight keep sliding up and down within sword reach.
+        if (t.strafe && s.bullets.some((b) => b.wait <= 0)) {
           const band = Math.max(0.1, 0.3 * m.size + 0.15 * L - t.reachMargin) * t.strafe;
           if (Math.abs(m.dy + this.strafeDir * band) < t.deadZone * 1.5 || this.room(s, 0, -this.strafeDir) < 1) this.strafeDir = -this.strafeDir;
           my = m.dy + this.strafeDir * band;
@@ -212,16 +213,36 @@ export class Bot {
     return [mx, my];
   }
 
+  /** Gold per second of game time (entry to exit) measured for each lair the hero survived. */
+  private rates = new Map<number, number>();
   async clearLair(p: Place) {
     const before = await this.state();
     await this.enter(p);
+    const t1 = (await this.state()).time;
     const r = await this.fight();
     const after = await this.state();
     await this.leave();
-    const done = (await this.state()).places[p.i].cleared;
-    this.log('lair', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, cleared: done, died: r.died, fightSec: +(r.ms / 1000).toFixed(1),
-      gold: after.gold - before.gold, time: clock(after.time) });
+    const end = await this.state(), done = end.places[p.i].cleared && !r.died;
+    // Seconds of game time: walking in (incl. zoom), fighting, walking out (incl. zoom).
+    const phases = [t1 - before.time, after.time - t1, end.time - after.time].map((x) => +x.toFixed(1));
+    if (!r.died) this.rates.set(p.i, (after.gold - before.gold) / Math.max(1, end.time - before.time));
+    this.log('lair', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, cleared: end.places[p.i].cleared, died: r.died, fightSec: +(r.ms / 1000).toFixed(1),
+      gold: after.gold - before.gold, time: clock(after.time), goldPerMin: Math.round(((after.gold - before.gold) / Math.max(1, end.time - before.time)) * 60), phases });
     return done;
+  }
+  /** Replay the cleared lair with the best measured gold rate until a worthwhile purchase is affordable, then buy. */
+  async grind() {
+    for (let n = 0; n < (this.cfg.upgrades.maxGrindLairs ?? 6); n++) {
+      if (await this.shop()) return;
+      const s = await this.state();
+      const best = [...this.rates].filter(([i]) => s.places[i].cleared).sort((a, b) => b[1] - a[1])[0];
+      if (!best) break;
+      const p = s.places[best[0]];
+      this.log('grind', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, goldPerMin: Math.round(best[1] * 60), gold: s.gold });
+      await this.goRealm(p.realm);
+      await this.clearLair(p);
+    }
+    await this.shop(true);
   }
 
   // ---------- shopping ----------
@@ -238,7 +259,7 @@ export class Bot {
     return gold / sec;
   }
   /** Spend gold greedily by weight / cost at open temples, visiting each temple once. */
-  /** Buy only when it is worth the trip (`upgrades.minBuys` levels in total, `minPerTemple` per temple), unless forced. */
+  /** Buy only when it is worth the trip (`upgrades.minGain`, `minPerTemple` per temple), unless forced. */
   async shop(force = false) {
     let s = await this.state();
     const u = this.cfg.upgrades;
@@ -255,8 +276,9 @@ export class Bot {
       if (!opts.length) break;
       const o = opts[0]; gold -= o.cost; lv[o.p.stat!]++; buys.set(o.p.i, (buys.get(o.p.i) || 0) + 1);
     }
-    const total = [...buys.values()].reduce((a, b) => a + b, 0);
-    if (!force && total < (u.minBuys ?? 1)) return;
+    // Worth the trip only if the estimated gold per minute rises by at least `minGain` (0.2 = 20 %).
+    const gain = this.goldPerMin(s, lv) / this.goldPerMin(s, s.levels) - 1;
+    if (!force && gain < (u.minGain ?? 0.2)) return false;
     for (const [i, n] of [...buys]) if (n < (force ? 1 : u.minPerTemple ?? 1)) buys.delete(i);
     for (const [i, n] of buys) {
       const p = s.places[i];
@@ -273,6 +295,7 @@ export class Bot {
       this.log('buy', { stat: p.name, times: n, levels: s.levels, gold: s.gold, time: clock(s.time) });
       await this.leave();
     }
+    return buys.size > 0;
   }
 
   // ---------- the run ----------
@@ -281,11 +304,16 @@ export class Bot {
     for (let attempt = 0; attempt < 4; attempt++) {
       await this.goRealm(grid);
       const s = await this.state();
-      const lairs = s.places.filter((p) => p.realm === grid && !p.temple && !p.cleared).sort((a, b) => (a.level || 0) - (b.level || 0));
+      // Nearest first, starting from the hero: walking between lairs is a large part of a realm's time.
+      const left = s.places.filter((p) => p.realm === grid && !p.temple && !p.cleared), lairs: Place[] = [];
+      for (let x = s.hero.sx, y = s.hero.sy; left.length;) {
+        left.sort((a, b) => Math.hypot(a.sx - x, a.sy - y) - Math.hypot(b.sx - x, b.sy - y));
+        const p = left.shift()!; lairs.push(p); x = p.sx; y = p.sy;
+      }
       if (!lairs.length) break;
       let failed = false;
       for (const p of lairs) { if (!(await this.clearLair(p))) { failed = true; break; } }
-      if (failed) await this.shop(true);
+      if (failed) await this.grind();
     }
     const s = await this.state();
     this.log('realm', { realm: k + 1, cleared: s.realms[grid].cleared, time: clock(s.time), target: this.cfg.target.splits[k], gold: s.gold, levels: s.levels });

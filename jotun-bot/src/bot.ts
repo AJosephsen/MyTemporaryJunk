@@ -113,9 +113,9 @@ export class Bot {
   // ---------- fighting ----------
   /** Fight until the lair is empty and the gold is picked up, or the hero dies. */
   /** Fight quality of the last fight: share of decisions with a monster inside sword reach, and how many on average. */
-  onTarget = { decisions: 0, inReach: 0, monsters: 0 };
+  onTarget = { decisions: 0, inReach: 0, monsters: 0, alive: 0 };
   async fight(): Promise<{ died: boolean; ms: number }> {
-    this.onTarget = { decisions: 0, inReach: 0, monsters: 0 };
+    this.onTarget = { decisions: 0, inReach: 0, monsters: 0, alive: 0 };
     const t = this.cfg.tactics, every = this.cfg.game.decideEveryMs;
     let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>(), shot = false;
     for (; ms < t.lairTimeoutMs; ms += every) {
@@ -145,7 +145,7 @@ export class Bot {
       let want = new Set<string>();
       if (s.monsters.length) {
         const hit = s.monsters.filter((m) => { const r = 0.3 * m.size + 0.15 * L, x = m.dx * s.dir; return x > lo - r && x < hi + r && Math.abs(m.dy) < r; }).length;
-        this.onTarget.decisions++; this.onTarget.monsters += hit; if (hit) this.onTarget.inReach++;
+        this.onTarget.decisions++; this.onTarget.monsters += hit; this.onTarget.alive += s.monsters.length; if (hit) this.onTarget.inReach++;
         // Target: the monster we can bring onto the sword point with the least movement; shooters first
         // (`shooterPriority` tiles of extra walking are accepted to reach one).
         const cost = (m: Monster) => Math.min(Math.hypot(m.dx - reach(m), m.dy), t.allowTurn ? Math.hypot(m.dx + reach(m), m.dy) + 0.3 : 1e9)
@@ -370,11 +370,13 @@ export class Bot {
       goldBefore: Math.round(before.gold), goldWon: Math.round(after.gold - before.gold),
       onTargetPct: Math.round((100 * this.onTarget.inReach) / Math.max(1, this.onTarget.decisions)),
       inReachAvg: +(this.onTarget.monsters / Math.max(1, this.onTarget.decisions)).toFixed(2),
+      aliveAvg: +(this.onTarget.alive / Math.max(1, this.onTarget.decisions)).toFixed(2),
       hpLeft: Math.round(after.hp), shot: r.died ? null : this.shotPath.slice(this.dir.length + 1),
     }) + '\n');
     this.log('lair', { realm: ORDER.indexOf(p.realm) + 1, level: p.level, cleared: end.places[p.i].cleared, died: r.died, fightSec: +(r.ms / 1000).toFixed(1),
       gold: after.gold - before.gold, time: clock(after.time), goldPerMin: Math.round(((after.gold - before.gold) / Math.max(1, end.time - before.time)) * 60), phases,
-      onTarget: Math.round((100 * this.onTarget.inReach) / Math.max(1, this.onTarget.decisions)) + '%' });
+      onTarget: Math.round((100 * this.onTarget.inReach) / Math.max(1, this.onTarget.decisions)) + '%',
+      hitShare: Math.round((100 * this.onTarget.monsters) / Math.max(1, this.onTarget.alive)) + '%' });
     return done;
   }
   /** Replay the cleared lair with the best measured gold rate until a worthwhile purchase is affordable, then buy. */

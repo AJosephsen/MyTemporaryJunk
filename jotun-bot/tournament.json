@@ -7,5 +7,5 @@
   "6": ["t-plan-str", "d-str", "s-aggr-str", "d-str-noshop"],
   "7": ["d-str", "d-str-noshop", "d-str-luck", "t-plan-noshop"],
   "8": ["d-str", "t-shop40-move8", "d-str-luck", "d-str-noshop"],
-  "9": ["d-str", "t-shop40-move8", "d-str-luck", "d-str-noshop"]
+  "9": ["t-shop40-move8", "t-grind1", "d-str-luck", "d-str"]
 }

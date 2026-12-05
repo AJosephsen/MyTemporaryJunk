@@ -1,0 +1,46 @@
+// Realm by realm: play the next realm with several strategies in parallel from the same snapshot,
+// keep the fastest clear as state/saves/tour-realmK.json and continue from it.
+// Usage: npm run tournament -- --from SAVE --realm K [--to 9] [--strategies a,b,c,d]
+// Results: state/tournament.jsonl (one line per strategy and realm) and the printed table.
+import { spawn } from 'node:child_process';
+import { readFileSync, appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
+
+const root = new URL('..', import.meta.url).pathname;
+const args = process.argv.slice(2);
+const opt = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
+const sec = (t: string) => t.split(':').reduce((a, x) => a * 60 + +x, 0);
+const strategies = opt('strategies', 't-noplan-str,t-plan-str,t-noplan,t-aggr-str').split(',');
+const splits = JSON.parse(readFileSync(root + 'config.json', 'utf8')).target.splits as string[];
+let from = opt('from', ''), realm = +opt('realm', '1');
+const to = +opt('to', '9');
+mkdirSync(root + 'state/runs', { recursive: true });
+
+const run = (k: number, s: string) => new Promise<any>((done) => {
+  const state = `t${k}-${s}`, log = `${root}state/runs/${state}.txt`;
+  const p = spawn('node', ['--experimental-strip-types', '--no-warnings', 'src/cli.ts', 'play', '--from', from, '--fast', '--until', String(k),
+    '--strategy', s, '--state', state], { cwd: root });
+  let out = '';
+  p.stdout.on('data', (d) => { out += d; appendFileSync(log, d); });
+  p.stderr.on('data', (d) => appendFileSync(log, d));
+  p.on('close', () => {
+    const m = out.match(new RegExp(`^realm realm=${k} cleared=(\\w+) time=([\\d:]+) .*gold=(\\d+) levels=(\\[[\\d,]+\\])`, 'm'));
+    const deaths = (out.match(/died=true/g) || []).length;
+    done({ realm: k, strategy: s, state, cleared: m?.[1] === 'true', time: m?.[2], seconds: m ? sec(m[2]) : Infinity,
+      gold: m ? +m[3] : 0, levels: m ? JSON.parse(m[4]) : null, deaths, save: `${root}state/${state}/saves/realm${k}.json` });
+  });
+});
+
+for (; realm <= to; realm++) {
+  console.log(`== realm ${realm} from ${from} (record ${splits[realm - 1]})`);
+  const rs = await Promise.all(strategies.map((s) => run(realm, s)));
+  rs.sort((a, b) => a.seconds - b.seconds);
+  for (const r of rs) {
+    appendFileSync(root + 'state/tournament.jsonl', JSON.stringify({ from, ...r }) + '\n');
+    console.log(`realm ${realm} ${r.strategy.padEnd(14)} ${r.cleared ? r.time : 'not cleared'} deaths=${r.deaths} gold=${r.gold} levels=${JSON.stringify(r.levels)}`);
+  }
+  const best = rs[0];
+  if (!best.cleared || !existsSync(best.save)) { console.log('no strategy cleared the realm'); break; }
+  from = `tour-realm${realm}`;
+  copyFileSync(best.save, `${root}state/saves/${from}.json`);
+  console.log(`best realm ${realm}: ${best.strategy} ${best.time} (record ${splits[realm - 1]})`);
+}

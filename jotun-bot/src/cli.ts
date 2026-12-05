@@ -43,6 +43,8 @@ const bot = new Bot(game, cfg, dir);
 const wall = Date.now();
 try {
   if (args[0] === 'play') await bot.play(+opt('until', '9'));
+  // --victory: after the last realm, walk into the Temple of Victory (its screen shows every realm's time).
+  if (args[0] === 'play' && flag('victory')) { await bot.visitVictory(); await game.shot(dir + '/victory.png'); console.log(`victory screen: ${dir}/victory.png`); }
   if (args[0] === 'places') {   // every lair and temple, in realm play order
     await bot.start();
     const s = await bot.state();

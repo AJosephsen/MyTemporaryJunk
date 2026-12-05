@@ -114,6 +114,22 @@ export class Bot {
     await this.waitFor((s) => s.zoom > 29, 4000);
   }
 
+  /** Walk into the Temple of Victory (realm 9's temple) and stand at its altar, where the realm times are shown. */
+  async visitVictory() {
+    let s = await this.state();
+    const t = s.places.find((p) => p.temple && p.realm === ORDER[8]);
+    if (!t) throw new Error('no Temple of Victory found');
+    await this.goRealm(ORDER[8]); await this.game.step(500);
+    await this.enter(t); await this.game.step(800);
+    for (let k = 0; k < 200; k++) {
+      s = await this.state();
+      if (s.altar || !s.toAltar) break;
+      await this.keys(this.arrows(s.toAltar.dx, s.toAltar.dy, 0.1)); await this.game.step(50);
+    }
+    await this.keys(new Set()); await this.game.step(4000);   // a few seconds on the times screen
+    return s;
+  }
+
   // ---------- fighting ----------
   /** Fight until the lair is empty and the gold is picked up, or the hero dies. */
   /** Fight quality of the last fight: share of decisions with a monster inside sword reach, and how many on average. */
@@ -122,6 +138,7 @@ export class Bot {
     this.onTarget = { decisions: 0, inReach: 0, monsters: 0, alive: 0 };
     const t = this.cfg.tactics, every = this.cfg.game.decideEveryMs;
     let ms = 0, lastTurn = -1e9, prev: State | null = null, lastKeys = new Set<string>(), shot = false;
+    let hpLow = Infinity, lastProgress = 0;
     for (; ms < t.lairTimeoutMs; ms += every) {
       const s = await this.state();
       if (s.mode !== MODE.lair || s.hp <= 0) {
@@ -134,6 +151,10 @@ export class Bot {
         return { died: true, ms };
       }
       prev = s;
+      // A fight is only given up when the monsters have lost no health for stallMs (a hard lair may simply be long).
+      const hpNow = s.monsters.reduce((a, m) => a + m.hp, 0) + s.monsters.length * 1e6;
+      if (hpNow < hpLow) { hpLow = hpNow; lastProgress = ms; }
+      else if (ms - lastProgress > (t.stallMs ?? 30000)) { this.log('stalled', { sec: (ms - lastProgress) / 1000, monsters: s.monsters.length }); break; }
       if (!shot && ms >= (this.cfg.game.shotAtMs ?? 3000) && s.monsters.length && this.shotPath) {
         shot = true; await this.game.shot(this.shotPath);
       }

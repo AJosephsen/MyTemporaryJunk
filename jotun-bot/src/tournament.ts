@@ -24,9 +24,10 @@ const goldPerSec = (k: number) => {   // the record's gold per second in realm k
 mkdirSync(root + 'state/runs', { recursive: true });
 
 const run = (k: number, s: string) => new Promise<any>((done) => {
-  const state = `t${k}-${s}`, log = `${root}state/runs/${state}.txt`;
+  // "name#r2": the same strategy once more, in its own folder.
+  const state = `t${k}-${s.replace('#', '-')}`, log = `${root}state/runs/${state}.txt`;
   const p = spawn('node', ['--experimental-strip-types', '--no-warnings', 'src/cli.ts', 'play', ...(from ? ['--from', from] : ['--fresh']), '--fast', '--until', String(k),
-    '--strategy', s, '--state', state], { cwd: root });
+    '--strategy', s.split('#')[0], '--state', state], { cwd: root });
   let out = '';
   p.stdout.on('data', (d) => { out += d; appendFileSync(log, d); });
   p.stderr.on('data', (d) => appendFileSync(log, d));
@@ -40,7 +41,16 @@ const run = (k: number, s: string) => new Promise<any>((done) => {
 
 for (; realm <= to; realm++) {
   console.log(`== realm ${realm} from ${from || 'a new game'} (record ${splits[realm - 1]})`);
-  const rs = await Promise.all((plan?.[realm] ?? strategies).map((s) => run(realm, s)));
+  // --goal "8=1267": replay realm 8 (up to --rounds times) until a clear by 21:07 game time; keep the best of all rounds.
+  const goal = Object.fromEntries(opt('goal', '').split(',').filter(Boolean).map((g) => g.split('=').map(Number)));
+  let rs: any[] = [];
+  for (let round = 1; round <= +opt('rounds', '4'); round++) {
+    const got = await Promise.all((plan?.[realm] ?? strategies).map((s) => run(realm, round > 1 ? `${s}#r${round}` : s)));
+    rs.push(...got);
+    const fast = Math.min(...rs.map((r) => r.seconds));
+    if (!goal[realm] || fast <= goal[realm]) break;
+    console.log(`realm ${realm} round ${round}: best ${fast} s, goal ${goal[realm]} s: again`);
+  }
   // Gold is future damage: score = seconds - wealth / (the record's gold per second in the next realm).
   // Wealth = gold held + gold spent on upgrades (level n of a stat costs 100 n).
   for (const r of rs) {
